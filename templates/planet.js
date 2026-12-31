@@ -82,8 +82,6 @@ function tell(text,where={me:1},undoId){tag=where;say.innerHTML=`<span>${esc(tex
 say.onclick=e=>{const b=e.target.closest('[data-undo]');if(b){hideSay();undo(+b.dataset.undo)}};
 
 // ── 土里：今天是种子，前几天是那天的日记 ─────────────────────────────
-const NAME=n=>['今天','昨天','前天'][n]||`${n} 天前`;
-const plantPic=(k,s)=>k.note?pic('note',s):pic('plant:'+k.c,s);
 function render(){
  const L=level(S.total),h=HOUSE.find(h=>h.l==L.l+1),d=S.days[day-1],a=todo(),had=list.contains(document.activeElement);
  $('#plv').textContent=L.l;setBar($('#pbar'),L);$('#pnext').textContent=`还差 ${L.n-L.x} 点升级${h?'，换'+h.n:''}`;
@@ -96,12 +94,8 @@ function render(){
 list.onclick=e=>{const b=e.target.closest('[data-id]');if(b)finish(+b.dataset.id,b)};
 $('#polder').onclick=()=>{SND.tap();go(day+1)};$('#pnewer').onclick=()=>{SND.tap();go(day-1)};$('#pback').onclick=()=>{SND.tap();go(0)};
 
-// ── 日记：四周一眼看完，下面一天一段 ─────────────────────────────────
-const pts=n=>n?dayXp(S.days[n-1]):sum(done())+S.notes.length*NOTE_XP+(S.cleared?CLEAR_XP:0);
-function diary(){
- const all=[...Array(28)].map((_,j)=>27-j);
- return head('日记')+`<div class="cal">${all.slice(0,7).map(i=>`<b>${week(dayAgo(i))}</b>`).join('')}${all.map(i=>`<button type="button" data-go="${i}" class="${i==day?'on':''}" aria-label="${md(dayAgo(i))}，${pts(i)} 点">${pts(i)?pic('star',13+Math.min(pts(i),140)/140*21):'<i></i>'}</button>`).join('')}</div><p class="soft">星越大，那天做得越多。</p>
- ${[0,...all.slice(0,27).reverse()].map(n=>{const d=S.days[n-1],b=n?null:logOf(done(),S.notes);return`<article data-day="${n}"><h3>${n<3?NAME(n):md(dayAgo(n))} 周${week(dayAgo(n))}<b>${pts(n)?'+'+pts(n):''}</b></h3>${b?b.map(k=>`<p class="did">${plantPic(k,26)}<span>${esc(k.t)}</span>${k.id?`<button type="button" data-undo="${k.id}" aria-label="撤回：${esc(k.t)}">撤回</button>`:''}</p>`).join('')||'<p>还没长出东西。</p>':`${d.note?`<p class="note">${esc(d.note)}</p>`:''}<p>${d.list.length?esc(d.list.map(k=>k.t).join('、')):'歇了一天。'}</p>`}</article>`}).join('')}<p class="soft">示例内容，刷新会还原。</p>`}
+// ── 日记（内容在 core.js） ─────────────────────────────────
+const diary=()=>head('日记')+diaryHtml(day);
 function turnTo(box,e){const u=e.target.closest('[data-undo]'),b=e.target.closest('[data-go]');if(u){undo(+u.dataset.undo);if(box==pop)openPop(diary(),'wide book')}else if(b){SND.tap();const n=+b.dataset.go;if(n<7)go(n);if(box==pop)box.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x==b));box.querySelector(`[data-day="${n}"]`).scrollIntoView({block:'nearest',behavior:calm?'auto':'smooth'})}}
 book.onclick=e=>turnTo(book,e);pop.addEventListener('click',e=>{if(pop.classList.contains('book'))turnTo(pop,e)});
 $('#pbookb').onclick=()=>{SND.tap();openPop(diary(),'wide book')};

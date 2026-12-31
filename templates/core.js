@@ -1,6 +1,6 @@
 'use strict';
-// 两个模板共用：规则、示例内容、说一句、弹窗、声音、换模板。
-// 角色在 art.js，画面各在 planet.js（小星球）和 battle.js（打怪）。
+// 三个模板共用：规则、示例内容、日记、说一句、弹窗、声音、换模板。
+// 角色在 art.js 和 pets.js，画面各在 planet.js（小星球）、battle.js（打怪）、camp.js（养成）。
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,16 +42,17 @@ const past=n=>{ // 第 n 天前
  return{list,note:NOTES[n],left:hash(n,3)<.3?1:0}};
 let busy=false; // 一次放进好几件做完的，等都演完再发奖
 let S={total:2760,claimed:7,cleared:false,id:20,
- tasks:[{id:1,t:'早起，七点下床',c:0,s:0,at:'07:02'},{id:2,t:'背 20 个单词',c:1,s:0,at:'08:15'},{id:3,t:'跑步 30 分钟',c:0,s:1},{id:4,t:'看书 20 页',c:1,s:1},{id:5,t:'写完项目方案',c:2,s:2},{id:6,t:'洗衣服',c:3,s:0},{id:7,t:'给家里打电话',c:3,s:0}],
+ tasks:[{id:1,t:'早起，七点下床',c:0,s:0,at:'07:02',gain:960},{id:2,t:'背 20 个单词',c:1,s:0,at:'08:15',gain:960},{id:3,t:'跑步 30 分钟',c:0,s:1},{id:4,t:'看书 20 页',c:1,s:1},{id:5,t:'写完项目方案',c:2,s:2},{id:6,t:'洗衣服',c:3,s:0},{id:7,t:'给家里打电话',c:3,s:0}],
  notes:[{at:'08:40',t:'楼下的豆浆今天是热的，开心。'}],
  own:['小鸡','信箱','小猫','路灯','小熊','小猪'], // 小星球：每升一级挑一个
- gear:['小芽','草帽','平底锅','贝雷帽','猫耳朵','大铅笔'],wear:{hat:'小芽',hold:'木剑'}, // 打怪：每升一级开一个箱子
+ gear:['小芽','草帽','平底锅','贝雷帽','猫耳朵','大铅笔'],wear:{hat:'小芽',hold:'木剑'}, // 打怪、养成：每升一级开一个箱子
+ pets:[{i:0,l:7,f:1,day:24},{i:2,l:4,f:0,day:17},{i:1,l:5,f:0,day:11}],cookie:17000,away:8,caught:[], // 养成：收服了谁（第几只、几级、第几个样子、几天前）、饼干、出门几小时了、收服过第几波大怪
  days:Array.from({length:27},(_,i)=>past(i+1))};
 const todo=()=>S.tasks.filter(t=>!t.at),done=()=>S.tasks.filter(t=>t.at);
 const logOf=(list,notes=[])=>[...list,...notes.map(n=>({...n,note:n}))].sort((a,b)=>a.at==b.at?(a.ord||0)-(b.ord||0):a.at<b.at?-1:1);
 
 // ── 做完、撤回、升级 ─────────────────────────────────────────
-const VIEWS={};let tpl='planet';const view=()=>VIEWS[tpl];
+const VIEWS={};let tpl='camp';const view=()=>VIEWS[tpl];
 function finish(id,el){
  const k=S.tasks.find(t=>t.id===id);if(!k||k.at)return;
  const from=el?.getBoundingClientRect(),lv=level(S.total).l;k.at=clock();k.ord=Date.now()+Math.random();S.total+=SIZE[k.s].x;
@@ -62,7 +63,7 @@ function undo(id){
  const k=S.tasks.find(t=>t.id===id);if(!k?.at)return;k.at=null;S.total-=SIZE[k.s].x;if(S.cleared){S.cleared=false;S.total-=CLEAR_XP}SND.tap();view().undo(k);
 }
 // 奖励等画面演完再弹，一级一级给；撤回再做完，不会重复给
-async function reward(ms){await wait(calm?0:ms);if(busy||pop.open||talk.open||level(S.total).l<=S.claimed)return;S.claimed++;SND.up();view().reward(S.claimed)}
+async function reward(ms){await wait(calm?0:ms);if(busy||pend.size||pop.open||talk.open||level(S.total).l<=S.claimed)return;S.claimed++;SND.up();view().reward(S.claimed)}
 // 经验条：升级时先填满，再从头长
 function setBar(el,L){const w=L.x/L.n*100+'%',up=el.dataset.l&&+el.dataset.l<L.l;el.dataset.l=L.l;if(!up||calm){el.style.width=w;return}
  el.style.width='100%';setTimeout(()=>{el.style.transition='none';el.style.width='0';el.offsetWidth;el.style.transition='';el.style.width=w},420)}
@@ -76,6 +77,14 @@ const parse=text=>text.split(/[，,。.;；！!？?\n、]+|然后|还有|接着|
  const kind=feel?2:!plan&&/了|过$/.test(raw)?1:0; // 0 要做 1 做完了 2 记一笔
  const t=kind==2?raw:raw.replace(/^(嗯|呃|啊|那个|就是|我|今天|刚才|刚刚|已经|帮我|加一个|加个|还)+/,'').replace(/^(早上|上午|中午|下午|晚上|明天)?(我)?(还)?(记得|别忘了|准备|打算|要|得|想)+(去)?/,'$1')||raw;
  return{kind,t,c:catOf(t),s:sizeOf(t)}});
+
+// ── 日记：四周一眼看完，下面一天一段。小星球和养成共用 ─────────────────────
+const NAME=n=>['今天','昨天','前天'][n]||`${n} 天前`,plantPic=(k,s)=>k.note?pic('note',s):pic('plant:'+k.c,s);
+const pts=n=>n?dayXp(S.days[n-1]):sum(done())+S.notes.length*NOTE_XP+(S.cleared?CLEAR_XP:0);
+function diaryHtml(on,mark=()=>null){ // on：正在看第几天前；mark(n)：那天有什么大事，给 {pic,t}
+ const all=[...Array(28)].map((_,j)=>27-j);
+ return`<div class="bcal"><div class="cal">${all.slice(0,7).map(i=>`<b>${week(dayAgo(i))}</b>`).join('')}${all.map(i=>{const m=mark(i);return`<button type="button" data-go="${i}" class="${i==on?'on':''}" aria-label="${md(dayAgo(i))}，${pts(i)} 点${m?'，'+m.t:''}">${m?pic(m.pic,36):pts(i)?pic('star',13+Math.min(pts(i),140)/140*21):'<i></i>'}</button>`}).join('')}</div><p class="soft">星越大，那天做得越多。</p></div>
+ <div class="bdays">${[0,...all.slice(0,27).reverse()].map(n=>{const d=S.days[n-1],b=n?null:logOf(done(),S.notes),m=mark(n);return`<article data-day="${n}"><h3>${n<3?NAME(n):md(dayAgo(n))} 周${week(dayAgo(n))}<b>${pts(n)?'+'+pts(n):''}</b></h3>${m?`<p class="did">${pic(m.pic,38)}<span>${m.t}</span></p>`:''}${b?b.map(k=>`<p class="did">${plantPic(k,26)}<span>${esc(k.t)}</span>${k.id?`<button type="button" data-undo="${k.id}" aria-label="撤回：${esc(k.t)}">撤回</button>`:''}</p>`).join('')||'<p>还没做完什么。</p>':`${d.note?`<p class="note">${esc(d.note)}</p>`:''}<p>${d.list.length?esc(d.list.map(k=>k.t).join('、')):'歇了一天。'}</p>`}</article>`}).join('')}<p class="soft">示例内容，刷新会还原。</p></div>`}
 
 // ── 声音 ─────────────────────────────────────────────────
 let AC=null,mute=false;
@@ -125,7 +134,7 @@ $('#talkf').onsubmit=async e=>{e.preventDefault();const list=got.filter(o=>o.t.t
  busy=false;if(did.length)reward(2600)};
 
 // ── 换模板、启动 ─────────────────────────────────────────────
-function setTpl(t){tpl=VIEWS[t]?t:'planet';document.body.dataset.t=tpl;document.querySelectorAll('[data-tpl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpl==tpl));view().size();view().render();try{history.replaceState(null,'','#'+tpl)}catch{}}
+function setTpl(t){view().leave?.();tpl=VIEWS[t]?t:'camp';document.body.dataset.t=tpl;document.querySelectorAll('[data-tpl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpl==tpl));view().size();view().render();reward(700);try{history.replaceState(null,'','#'+tpl)}catch{}}
 document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{SND.tap();setTpl(b.dataset.tpl)});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(VIEWS[t]&&t!=tpl)setTpl(t)});
 document.querySelectorAll('[data-talk]').forEach(b=>b.onclick=openTalk);

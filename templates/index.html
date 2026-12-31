@@ -2,21 +2,25 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>每日冒险 两个模板</title>
-<meta name="claude:search" content="个人每日记录的两个 Q 版布局模板，可以直接点着玩。做完一件点一下，得经验、升级。第一个是小星球：要做的事是土里的种子，做完长到地面上，转一转星球就翻到前几天的日记。第二个是打怪：今天要做的事就是怪的血，升级开宝箱换装扮。加任务可以用说的。">
+<title>每日冒险 三个模板</title>
+<meta name="claude:search" content="个人每日记录的三个 Q 版布局模板，可以直接点着玩。做完一件点一下，得经验、升级。第一个是小星球：要做的事是土里的种子，做完长到地面上。第二个是打怪：今天要做的事就是怪的血。第三个是养成，最全：坏毛病变的怪打服了就收下，它自己赶小怪、捡饼干，养大了变成好习惯。加任务可以用说的。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <script src="art.js" defer></script>
+<script src="pets.js" defer></script>
 <script src="core.js" defer></script>
 <script src="planet.js" defer></script>
+<script src="fight.js" defer></script>
 <script src="battle.js" defer></script>
+<script src="camp.js" defer></script>
 </head>
-<body data-t="planet">
+<body data-t="camp">
 
 <claude-header>
   <div class="tpls" role="group" aria-label="换模板">
-    <button type="button" data-tpl="planet" aria-pressed="true">1 小星球</button>
+    <button type="button" data-tpl="planet" aria-pressed="false">1 小星球</button>
     <button type="button" data-tpl="battle" aria-pressed="false">2 打怪</button>
+    <button type="button" data-tpl="camp" aria-pressed="true">3 养成</button>
   </div>
   <button type="button" id="snd" aria-pressed="true">有声</button>
 </claude-header>
@@ -73,9 +77,43 @@
       </div>
     </div>
   </section>
+  <!-- 模板三：上面院子里自己在打，下面四页；宽屏上「今天」一直在右边 -->
+  <section id="camp" aria-label="养成">
+    <div id="cl">
+      <div id="cs">
+        <canvas id="cc" aria-hidden="true"></canvas>
+        <div class="plate me">
+          <span><b id="clv"></b><em id="ctitle"></em></span>
+          <span class="bar"><i id="cbar"></i></span>
+          <span id="cnext" class="soft"></span>
+        </div>
+        <div class="plate foe">
+          <span><b id="cfname"></b><em id="cfhp"></em></span>
+          <span class="bar hp"><i id="cfghost"></i><i id="cfbar"></i></span>
+        </div>
+        <button type="button" id="ccook"><canvas class="pic" data-art="cookie" style="width:26px;height:26px"></canvas><b id="ccookn"></b><span id="crate" class="soft"></span></button>
+        <div id="cback" class="say tail" hidden><span id="cbackt"></span><button type="button" id="ctake" class="big">收下</button></div>
+        <p id="csay" class="say tail" hidden></p>
+      </div>
+      <nav id="ctabs" aria-label="下面看哪一页">
+        <button type="button" data-tab="today" data-ic="hold:木剑">今天</button>
+        <button type="button" data-tab="team" data-ic="pet:0:0">伙伴</button>
+        <button type="button" class="big" data-talk><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>说一句</button>
+        <button type="button" data-tab="self" data-ic="kid:小芽">自己</button>
+        <button type="button" data-tab="diary" data-ic="note">日记</button>
+      </nav>
+      <div id="cpanel" class="scroll"></div>
+    </div>
+    <div id="cr">
+      <h2 id="cday"></h2>
+      <p id="cmsg" role="status"></p>
+      <div id="ctoday" class="scroll"></div>
+      <button type="button" class="big" data-talk><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>说一句</button>
+    </div>
+  </section>
 </main>
 
-<!-- 两个模板共用：说一句 -->
+<!-- 三个模板共用：说一句 -->
 <dialog id="talk" aria-labelledby="talkh">
   <form id="talkf">
     <div class="dh"><h2 id="talkh"></h2><button type="button" class="x" aria-label="关掉">×</button></div>
@@ -91,7 +129,7 @@
   </form>
 </dialog>
 
-<!-- 两个模板共用：升级、日记、战报、背包 -->
+<!-- 三个模板共用：升级、日记、战报、背包、伙伴 -->
 <dialog id="pop" aria-live="polite"></dialog>
 
 </body>
