@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>打怪日记</title>
+<meta name="claude:search" content="个人的每日记录，做成 Q 版打怪养成游戏。今天要做的事是院子里的小怪，做完一件打跑一只，得经验和金币。想坚持的习惯养成会长大的伙伴，年度目标是守着奖励的大怪。有日历、心情日记、六栋房子的小岛、自己定价的奖励商店，加内容可以用说的。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script src="rules.js" defer></script>
+<script src="art.js" defer></script>
+<script src="cast.js" defer></script>
+<script src="island.js" defer></script>
+<script src="store.js" defer></script>
+<script src="ui.js" defer></script>
+<script src="yard.js" defer></script>
+<script src="acts.js" defer></script>
+<script src="pages.js" defer></script>
+<script src="forms.js" defer></script>
+<script src="say.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body data-page="today">
+
+<p id="wait" role="status">正在打开…</p>
+
+<div id="app">
+  <header id="hd">
+    <button type="button" id="me" data-do="go:home">
+      <span class="lv"><b id="lvn"></b></span>
+      <span class="hb"><span><b id="lvt"></b><em id="lvx"></em></span><span class="bar"><i id="lvbar"></i></span></span>
+    </button>
+    <nav id="nav" aria-label="去哪一页">
+      <button type="button" data-do="go:today">今天</button>
+      <button type="button" data-do="go:goals">目标</button>
+      <button type="button" data-do="go:cal">日历</button>
+      <button type="button" data-do="go:isle">小岛</button>
+      <button type="button" data-do="go:shop">商店</button>
+      <button type="button" data-do="go:show">陈列馆</button>
+    </nav>
+    <button type="button" id="purse" data-do="go:shop" aria-label="金币，去商店"><canvas class="pic" data-art="coin" style="width:24px;height:24px"></canvas><b id="coins"></b></button>
+    <button type="button" id="talkb" class="big" data-do="talk"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>说一句</button>
+    <button type="button" id="cog" data-do="set" aria-label="设置"><canvas class="pic" data-art="ic:gear" style="width:28px;height:28px"></canvas></button>
+  </header>
+
+  <div id="demo" hidden><span>这是示例，随便点，不会存。</span><button type="button" class="eat" data-do="start">开始我自己的</button></div>
+
+  <div id="stage">
+    <section id="yard" aria-label="院子">
+      <canvas id="yc" aria-hidden="true"></canvas>
+      <button type="button" id="foe" hidden></button>
+      <button type="button" id="up" class="mini" data-do="go:goals">‹ 所有目标</button>
+      <p id="ysay" class="say" hidden></p>
+      <button type="button" id="yback" class="say" data-do="collect" hidden><canvas class="pic" data-art="coin" style="width:22px;height:22px"></canvas><span id="ybackt"></span></button>
+    </section>
+    <main id="sheet"></main>
+  </div>
+
+  <nav id="dock" aria-label="去哪一页">
+    <button type="button" data-do="go:today" data-ic><canvas class="pic" data-art="ic:sword" style="width:30px;height:30px"></canvas>今天</button>
+    <button type="button" data-do="go:goals" data-ic><canvas class="pic" data-art="ic:flag" style="width:30px;height:30px"></canvas>目标</button>
+    <button type="button" class="big" data-do="talk"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>说一句</button>
+    <button type="button" data-do="go:cal" data-ic><canvas class="pic" data-art="ic:cal" style="width:30px;height:30px"></canvas>日历</button>
+    <button type="button" data-do="go:isle" data-ic><canvas class="pic" data-art="ic:isle" style="width:30px;height:30px"></canvas>小岛</button>
+  </nav>
+</div>
+
+<!-- 说一句 -->
+<dialog id="talk" aria-labelledby="talkh">
+  <form id="talkf">
+    <div class="dh"><h2 id="talkh">说一句</h2><button type="button" class="x" aria-label="关掉">×</button></div>
+    <textarea id="said" rows="3" aria-label="说的话" placeholder="今天跑了三公里，心情不错。明天要交报告，周五约了牙医。"></textarea>
+    <p id="hint" class="soft" role="status"></p>
+    <div class="two">
+      <button type="button" id="mic" class="plain" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg><span id="mict">开始说</span></button>
+      <button type="button" id="again" class="plain" hidden>让 Claude 分</button>
+      <button id="put" class="big" hidden></button>
+    </div>
+    <button type="button" id="whole" class="mini" hidden>不拆了，整段当日记</button>
+    <ul id="got"></ul>
+    <p id="examples" class="soft">事情、做完了的、心情、想养的习惯、今年的目标，都能说，会自己分好类。</p>
+  </form>
+</dialog>
+
+<dialog id="pop"></dialog>
+<div id="toast" role="status"></div>
+
+</body>
+</html>

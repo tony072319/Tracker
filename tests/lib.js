@@ -1,0 +1,71 @@
+// 测试的底子：起服务器，开一页，点一点，对账。每个场景自己一个浏览器窗口，一起跑
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright')
+const APP = path.join(__dirname, '../app'), TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
+const serve = () => new Promise(done => {
+  const s = http.createServer((q, a) => {
+    const f = path.join(APP, decodeURIComponent(new URL(q.url, 'http://x').pathname))
+    if (!f.startsWith(APP + path.sep) || !fs.existsSync(f)) return a.writeHead(404).end()
+    a.writeHead(200, { 'content-type': TYPE[f.split('.').pop()] || 'application/octet-stream' })
+    fs.createReadStream(f).pipe(a)
+  }).listen(0, '127.0.0.1', () => done(s))
+})
+
+// 哪天，比如 day(-1) 是昨天。put(哪天, 那天记的, 存档) 往存档里放一天
+const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') }
+const put = (k, v, db = {}) => { const p = 'months/' + k.slice(0, 7); (db[p] ??= { d: {} }).d[k.slice(8)] = v; return db }
+const gears = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['g' + i, 1]))
+
+// 照规则另算一遍经验和金币，和页面自己算的对
+function count(db) {
+  let xp = 0, coin = 0
+  for (const p in db) {
+    const o = db[p]
+    if (p.startsWith('months/')) for (const v of Object.values(o.d)) {
+      for (const q of Object.values(v.k || {})) if (q?.a) xp += [10, 20, 50][q.s]
+      if (v.f) xp += 30
+      xp += 10 * Object.values(v.h || {}).filter(Boolean).length
+      if (v.m != null || v.n) xp += 10
+      coin += v.i || 0
+    }
+    if (p.startsWith('goals/') && o.t) {
+      xp += 50 * Object.values(o.steps || {}).filter(s => s?.d).length
+      xp += 10 * new Set(Object.values(o.adds || {}).filter(Boolean).map(a => a.d)).size
+      if (o.won) xp += 300
+    }
+    if (p === 'me/shop') for (const b of Object.values(o.buys || {})) if (b) coin -= b.p
+    if (p === 'me/main') coin += o.bonus || 0
+  }
+  return [xp, Math.max(0, xp + coin)]
+}
+
+async function run(rooms) {
+  const only = process.argv[2], server = await serve(), browser = await chromium.launch(), URL0 = `http://127.0.0.1:${server.address().port}/index.html`
+  let bad = 0
+  const ok = (name, got, want) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g !== w) { bad++; console.log(`✗ ${name}\n    得到 ${g}\n    应该 ${w}`) } else console.log('✓ ' + name) }
+  const one = async ([name, { db = {}, q = '', ctx = {}, clock, own = true }, play]) => {
+    const x = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: !ctx.viewport, ...ctx })
+    await x.addInitScript(([d, own]) => { if (!localStorage.getItem('fake.db')) { localStorage.setItem('fake.db', d); if (own) localStorage.setItem('dagui.mine', '1') } }, [JSON.stringify(db), own && !!db['me/main']])
+    await x.addInitScript({ path: path.join(__dirname, 'fake-claude.js') })
+    const p = await x.newPage()
+    p.setDefaultTimeout(6000)
+    p.on('pageerror', e => { bad++; console.log(`✗ ${name}：页面报错 ${e.message}\n    ${(e.stack || '').split('\n').slice(1, 3).join(' ')}`) })
+    if (clock) await p.clock.install({ time: new Date(clock) })
+    const $ = s => p.locator(s).first()
+    const s = {
+      p, $, x, ok: (n, a, b) => ok(`${name}：${n}`, a, b), tap: q => $(q).click(), text: q => $(q).textContent(), db: () => p.evaluate(() => __db), wait: ms => p.waitForTimeout(ms),
+      open: async () => { await p.goto(URL0 + q); await p.waitForSelector('body.ready'); await p.waitForTimeout(400) },
+      idle: () => p.waitForFunction(() => busy === 0 && !Yard.hot(), null, { timeout: 15000 }),
+      xp: () => p.evaluate(() => T.xp),
+      even: async n => { await p.waitForTimeout(700); const got = await p.evaluate(() => [T.xp, T.coins]); ok(`${name}：${n}，对得上账`, got, count(await p.evaluate(() => __db))); return got },
+      chests: async () => { for (let i = 0; i < 4; i++) { await p.waitForTimeout(900); if (!(await p.locator('.chest').count())) return; await $('.chest').click(); await $('#pop .plain').click() } },
+    }
+    try { await s.open(); await play(s) } catch (e) { bad++; console.log(`✗ ${name}：走不下去了\n    ${e.message.split('\n').slice(0, 6).join('\n    ')}`) }
+    await x.close()
+  }
+  await Promise.all(rooms.filter(([n]) => !only || only.split(',').includes(n)).map(one))
+  console.log(bad ? `有 ${bad} 处不对` : '全对')
+  await browser.close()
+  server.close()
+  process.exitCode = bad ? 1 : 0
+}
+module.exports = { run, day, put, gears }
