@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>每日冒险 两个模板</title>
+<meta name="claude:search" content="个人每日记录的两个 Q 版布局模板，可以直接点着玩。做完一件点一下，得经验、升级。第一个是小星球：要做的事是土里的种子，做完长到地面上，转一转星球就翻到前几天的日记。第二个是打怪：今天要做的事就是怪的血，升级开宝箱换装扮。加任务可以用说的。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script src="art.js" defer></script>
+<script src="core.js" defer></script>
+<script src="planet.js" defer></script>
+<script src="battle.js" defer></script>
+</head>
+<body data-t="planet">
+
+<claude-header>
+  <div class="tpls" role="group" aria-label="换模板">
+    <button type="button" data-tpl="planet" aria-pressed="true">1 小星球</button>
+    <button type="button" data-tpl="battle" aria-pressed="false">2 打怪</button>
+  </div>
+  <button type="button" id="snd" aria-pressed="true">有声</button>
+</claude-header>
+
+<main id="app">
+
+  <!-- 模板一：地面上是做完的，土里是要做的；宽屏右边是日记 -->
+  <section id="planet" aria-label="小星球">
+    <canvas id="pc" aria-hidden="true"></canvas>
+    <button type="button" id="phud" class="hud">
+      <span class="lv"><b id="plv"></b>级</span>
+      <span class="hb"><span class="bar"><i id="pbar"></i></span><span id="pnext"></span></span>
+    </button>
+    <div id="psoil">
+      <div class="pday">
+        <button type="button" id="polder" aria-label="前一天">‹</button>
+        <h2 id="pday"></h2>
+        <button type="button" id="pnewer" aria-label="后一天">›</button>
+      </div>
+      <div id="plist" class="scroll"></div>
+      <div class="dock">
+        <button type="button" id="pbookb" class="plain">日记</button>
+        <button type="button" id="ptalk" class="big" data-talk><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>说一句</button>
+        <button type="button" id="pback" class="big" hidden>回今天</button>
+        <button type="button" id="phome" class="plain">小家</button>
+      </div>
+    </div>
+    <div id="psay" class="say" role="status" hidden></div>
+    <aside id="pbook" class="scroll" aria-label="日记"></aside>
+  </section>
+
+  <!-- 模板二：上面打，下面选招 -->
+  <section id="battle" aria-label="打怪">
+    <div id="bw">
+      <canvas id="bc" aria-hidden="true"></canvas>
+      <div class="plate me">
+        <span><b id="blv"></b><em id="btitle"></em></span>
+        <span class="bar"><i id="bbar"></i></span>
+        <span id="bnext" class="soft"></span>
+      </div>
+      <div class="plate foe">
+        <span><b id="fname"></b><em id="fhp"></em></span>
+        <span class="bar hp"><i id="fghost"></i><i id="fbar"></i></span>
+      </div>
+      <p id="bsay" class="say" hidden></p>
+    </div>
+    <div class="console">
+      <p id="bmsg" role="status"></p>
+      <div id="bfield" class="scroll"><div id="moves"></div><div id="blist"></div></div>
+      <div class="dock">
+        <button type="button" id="blog" class="plain">战报</button>
+        <button type="button" class="big" data-talk><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg>喊一招</button>
+        <button type="button" id="bbag" class="plain">背包</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 两个模板共用：说一句 -->
+<dialog id="talk" aria-labelledby="talkh">
+  <form id="talkf">
+    <div class="dh"><h2 id="talkh"></h2><button type="button" class="x" aria-label="关掉">×</button></div>
+    <textarea id="said" rows="2" aria-label="说的话" placeholder="例：跑完步了，晚上看书二十页"></textarea>
+    <div class="two">
+      <button type="button" id="mic" class="plain" aria-pressed="false"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.5 11.5a7.5 7.5 0 0 0 15 0M12 19v3"/></svg><span id="mict">开始说</span></button>
+      <button type="button" id="demo" class="plain">放一句示例</button>
+    </div>
+    <p id="hint" class="soft" role="status"></p>
+    <ul id="got" class="parts"></ul>
+    <div id="nowh"><h3>今天还没做的，也能在这里改</h3><ul id="now" class="parts"></ul></div>
+    <button id="put" class="big">放进今天</button>
+  </form>
+</dialog>
+
+<!-- 两个模板共用：升级、日记、战报、背包 -->
+<dialog id="pop" aria-live="polite"></dialog>
+
+</body>
+</html>
