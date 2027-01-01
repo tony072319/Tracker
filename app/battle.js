@@ -17,7 +17,9 @@ const PALS=[[1.95,.24],[.72,.4],[2.7,-.34],[1.3,-.36]],palAt=i=>[PALS[i][0]*S,PA
 function size(){setPx();const b=box.getBoundingClientRect();if(!b.width||!b.height){W=0;return}W=Math.ceil(b.width/PX);H=Math.round(b.height/PX);cv.width=W;cv.height=H;cv.style.width=W*PX+'px';cv.style.height=H*PX+'px';
  S=clamp(W/U/14.65,.78,1.3);X0=(W-14.65*S*U)/2;FY=H-22;for(const m of mobs)m.x=null;place()}
 // 魔王头上的名字和血条、主角头上的话，跟着站位走
-function place(){const f=$('#foe'),n=bossN();if(!W)return;const top=clamp(Y(-.15)-tallOf(n)-Math.ceil(f.offsetHeight/PX)-3,duel?4:Math.ceil(($('#purse').offsetHeight+11)/PX)+4,H-90);f.style.left=clamp(X(kingX()),0,W-34)*PX+'px';f.style.top=top*PX+'px'}
+// 上面有宝箱和钱袋：手机上名牌排在它们底下；电脑上名牌往左让一点，和它们并排。还是放不下就先不写血量数字
+function place(){const f=$('#foe'),n=bossN();if(!W)return;f.classList.remove('tight');const w=f.offsetWidth/2,hud=($('#jar').offsetWidth?$('#jar'):$('#purse')).getBoundingClientRect().left-$('#stage').getBoundingClientRect().left-8,mid=clamp(X(kingX()),0,W-34)*PX,
+ x=innerWidth<900?mid:Math.min(mid,hud-w),low=x+w<=hud?4:Math.ceil(($('#purse').offsetHeight+11)/PX)+4,top=()=>Y(-.15)-tallOf(n)-Math.ceil(f.offsetHeight/PX)-3;if(top()<low)f.classList.add('tight');f.style.left=x+'px';f.style.top=clamp(top(),low,H-90)*PX+'px'}
 const bossN=()=>{const g=duel&&goalOf(duel);return g?`guard_${g.c}${g.pal||0}_fight`:`king_${two(+key().slice(5,7)-1)}_fight`};
 
 // 一只小怪还剩多少血：放得越久，被自动打掉越多，最后总留一成，就差你真的去做完
