@@ -65,9 +65,15 @@ const LINES = `
 终于把论文写完了 → done 终于把论文写完了 0
 不想上班 → mood 不想上班 2
 写周报，就这些 → todo 写周报 0
+今天 → 什么也没有
+呃，那个，今天 → 什么也没有
+呃多吃饭 → todo 多吃饭 0
+嗯，明天要交报告 → todo 交报告 1
+明天。交报告，约牙医 → todo 交报告 1 / todo 约牙医 1
+明天，交报告，后天，约牙医 → todo 交报告 1 / todo 约牙医 2
 `.trim().split('\n').map(l => l.split(' → '))
 
 run([['句子', { clock: '2027-01-06T10:00:00', db }, async ({ p, ok }) => {
   const got = await p.evaluate(list => list.map(t => parse(t).map(o => [o.kind, ...({ add: () => [o.g, o.n], check: () => [o.h, gap(key(), o.d)], mood: () => [o.t, o.m], habit: () => [o.t], goal: () => [o.t] }[o.kind] || (() => [o.t, gap(key(), o.d)]))()].join(' ').replace(' -0', ' 0'))), LINES.map(l => l[0]))
-  LINES.forEach(([t, want], i) => { const w = want.split(' / '), g = got[i]; ok(t, g.length === w.length && w.every((x, j) => x.split('|').includes(g[j])) ? want : g.join(' / '), want) })
+  LINES.forEach(([t, want], i) => { const w = want === '什么也没有' ? [] : want.split(' / '), g = got[i]; ok(t, g.length === w.length && w.every((x, j) => x.split('|').includes(g[j])) ? want : g.join(' / ') || '什么也没有', want) })
 }]])

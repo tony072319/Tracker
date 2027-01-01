@@ -1,49 +1,57 @@
 'use strict';
-// 你能做的事：做完、撤回、打卡、记心情、打目标、换奖励、升级。
+// 你能做的事：做完、撤回、打卡、记心情、打目标、放大招、强化、换奖励、升级。
 // 每件事分两截：先改存档，再把画面演出来。演到一半关掉页面，记的东西也不会丢。
 
 let page='today',goalId=null,view=key(),busy=0; // view：「今天」这一页正看着哪天；busy：几段画面还在演
-const wear=()=>({hat:'',hold:'木剑',...Object.fromEntries(live(main().wear))});
-function changed(){tally();render();Yard.sync()}
-const after=fn=>setTimeout(()=>{busy=Math.max(0,busy-1);fn?.();render();levelUp(500)},0);
+function changed(){tally();render();Battle.sync()}
+const after=fn=>setTimeout(()=>{busy=Math.max(0,busy-1);fn?.();render();renderHead(true);levelUp(500)},0);
+// 这个月第一次打魔王之前，把它的血量定下来
+const seal=k=>{const m=monOf(k);if(!docs['months/'+m]?.b?.hp)put('months/'+m,{b:{hp:kingHp(m),lv:T.lv.l+2}})};
+// 打完看看魔王：掉了三分之一血，急一下
+const rage=was=>{const k=T.king;if(k.r==was.r&&k.p>was.p){Battle.shout('魔王急了',`又掉了三分之一血，强化石 +${PRIZE.gems}`,1.7,'#ffb0a0');Battle.kingSays(KING[k.i].ow)}};
 
 // ── 一件事 ────────────────────────────────────────────────
-const addTask=(k,o)=>{const n=id();putDay(k,{k:{[n]:{t:o.t,c:o.c??3,s:o.s??0,o:Date.now()+(addTask.n=(addTask.n||0)+1)/1000,...o.a?{a:o.a}:{},...o.g?{g:o.g}:{},...o.p?{p:o.p}:{}}}});return n};
+const addTask=(k,o)=>{const n=id();putDay(k,{k:{[n]:{t:o.t,c:o.c??3,s:o.s??0,o:Date.now()+(addTask.n=(addTask.n||0)+1)/1000,...Object.fromEntries(['a','w','b','g','p'].filter(f=>o[f]).map(f=>[f,o[f]]))}}});return n};
 // 从一天里拿走。过去的日子留个空位，日历上还数得出那天一共几件
 const away=(k,n)=>putDay(k,{k:{[n]:k<key()?{t:null,mv:1}:null}});
 // 一天的事（三件起）都做完，记一个 f，多给一份。后来又加了新的，也不收回
 const clearDay=k=>{const L=live(dayOf(k).k);if(dayOf(k).f||L.length<3||!L.every(([,q])=>q.a))return false;putDay(k,{f:1});return true};
-// 做完一件：先存，返回怎么演。stay：就记在那天，不挪到今天
-function did(k,n,stay){
- const q=dayOf(k).k[n],t=key(),moved=!stay&&page=='today'&&view==t&&k!=t||k>t,d=moved?t:k;let m=n; // 前几天剩下的、提前做的，都算今天做的
- if(moved){away(k,n);m=addTask(t,{...q,a:clock()})}else putDay(k,{k:{[n]:{a:k==t?clock():'补'}}});
+// 做完一件：先存，返回怎么演。stay：就记在那天，不挪到今天；fresh：一定算今天做的。w 是打出来的伤害，b 是哪天开始拖的
+function did(k,n,stay,fresh){
+ const q=dayOf(k).k[n],t=key(),moved=k>t||!stay&&k!=t&&(fresh||page=='isle'||page=='today'&&view==t),d=moved?t:k,K=T.king,s=q.s||0,c=q.c??3;seal(d);const{w,cr}=blow(c,s,d),b=q.b||(k<t&&moved?k:null),gems=SIZE[s].g+(b?clamp(gap(b,d),0,3):0)+(s==2?tie(2):0); // 前几天剩下的、提前做的，都算今天做的
+ if(moved){away(k,n);addTask(t,{...q,a:clock(),w,b})}else putDay(k,{k:{[n]:{a:k==t?clock():'补',w}}});
  const g=goalOf(q.g),step=g?.steps?.[q.p]&&!g.steps[q.p].d&&!g.won?q.g:null;if(step)put('goals/'+step,{steps:{[q.p]:{d:t}}});
  const all=clearDay(d);tally();
- return el=>{busy++;if(calm||page!='today')floatAt(el,'+'+SIZE[q.s].x);
-  Yard.strike(m,q,step,()=>after(()=>{if(all){Yard.cheer();SND.open();note(`${d==t?'今天':'那天'}的都做完了，再加 ${XP.clear}。`)}if(step&&G(step).over)thenPop(()=>winPop(step))}));render();Yard.sync()}}
-function finish(k,n,el){
- const q=dayOf(k).k?.[n];if(!q?.t)return;SND.tap();if(!q.a){did(k,n)(el);return}
- const g=goalOf(q.g);putDay(k,{k:{[n]:{a:null}},...dayOf(k).f?{f:null}:{}});if(g?.steps?.[q.p]?.d&&!g.won)put('goals/'+q.g,{steps:{[q.p]:{d:null}}});changed();note(`「${q.t}」又没做完了。`)}
+ return el=>{busy++;if(calm||page!='today')floatAt(el,'+'+SIZE[s].x);Battle.comboUp();
+  Battle.strike({id:n,q,c,s,w,cr,gems,g:step,hit:renderFoe,loot:()=>renderHead(true),done:()=>after(()=>{rage(K);if(step&&G(step).over)thenPop(()=>winPop(step));if(all)thenPop(()=>clearPop(d))})});render();Battle.sync()}}
+function finish(k,n,el,fresh){
+ const q=dayOf(k).k?.[n];if(!q?.t)return;SND.tap();if(!q.a){did(k,n,0,fresh)(el);return}
+ const g=goalOf(q.g);putDay(k,{k:{[n]:{a:null,w:null}},...dayOf(k).f?{f:null}:{}});if(g?.steps?.[q.p]?.d&&!g.won)put('goals/'+q.g,{steps:{[q.p]:{d:null}}});changed();note(`「${q.t}」又没做完了。`)}
 const dropTask=(k,n)=>{const q=clone(dayOf(k).k[n]);away(k,n);const all=k==key()&&!q.a&&clearDay(k);changed();note(`删掉了「${q.t}」。${all?`剩下的都做完了，再加 ${XP.clear}。`:''}`,()=>{putDay(k,{k:{[n]:{...q,mv:null}},...all?{f:null}:{}});changed()})};
 
-// ── 打卡 ─────────────────────────────────────────────────
+// ── 打卡：伙伴升经验，也冲上去撞魔王一下 ──────────────────────────────────
 function fed(h,k){
- const c=docs['me/habits'][h].c,b=T.habit[h],g=k==key()&&fighting().find(([,g])=>g.habit==h)?.[0],was=g&&G(g).over;putDay(k,{h:{[h]:1}});tally();const a=T.habit[h],up=a.l>b.l?`升到 ${a.l} 级`:'';
- return el=>{const quiet=page!='today'||calm||pop.open;if(page!='today'||pop.open)floatAt(el,up||'+'+XP.habit,up?'hit':'');busy++;render();Yard.sync();Yard.feed(h,quiet?null:el,up);
-  setTimeout(()=>{const next=()=>after(()=>{if(g&&G(g).over&&!was)thenPop(()=>winPop(g));if(a.f>b.f)thenPop(()=>growPop(h))});if(g&&!pop.open)Yard.slap(g,c,next,.9);else next()},calm?0:a.f>b.f?1500:900)}}
+ const c=docs['me/habits'][h].c,b=T.habit[h],K=T.king,g=k==key()&&fighting().find(([,g])=>g.habit==h)?.[0],was=g&&G(g).over;seal(k);const{w,cr}=peck(h,k);putDay(k,{h:{[h]:w}});tally();const a=T.habit[h],up=a.l>b.l?`升到 ${a.l} 级`:'';
+ return el=>{busy++;if(page!='today'||pop.open||calm)floatAt(el,up||'+'+XP.habit,up?'hit':'');Battle.comboUp();
+  const done=()=>after(()=>{rage(K);if(g&&G(g).over&&!was)thenPop(()=>winPop(g));if(a.f>b.f)thenPop(()=>growPop(h))});if(pop.open)setTimeout(done,300);else Battle.feed(h,{w,cr,up,g:page=='goal'?null:g,hit:renderFoe,loot:()=>renderHead(true),done});render();Battle.sync()}}
 function check(h,k,el){SND.tap();if(!dayOf(k).h?.[h]){fed(h,k)(el);return}putDay(k,{h:{[h]:null}});changed();note(`撤回了「${docs['me/habits'][h].t}」的打卡。`)}
 const setMood=(k,m,el)=>{const had=dayOf(k).m!=null||dayOf(k).n,off=dayOf(k).m===m;putDay(k,{m:off?null:m});changed();SND.pop();if(!had&&!off){floatAt(el?.isConnected?el:$(`[data-do="mood:${k}:${m}"]`),'+'+XP.mood);levelUp(700)}};
 const setNote=(k,n)=>{n=n.trim();const had=dayOf(k).m!=null||dayOf(k).n;if((dayOf(k).n||'')==n)return;putDay(k,{n:n||null});changed();if(!had&&n){floatAt($(`[data-note="${k}"]`),'+'+XP.mood);levelUp(700)}};
 
+// ── 大招、强化、穿戴 ──────────────────────────────────────────
+function useUlt(){if(busy)return;if(!T.ultN){SND.tap();note(`还差 ${ULT.full-T.enX} 点能量。做完事情、打卡、记心情都会涨。`);return}const t=key(),K=T.king;seal(t);const{w}=smash();putDay(t,{u:{[id()]:w}});tally();busy++;renderUlt();Battle.ult({w,part:p=>foeBar(Math.max(0,Math.round(K.left-w*p)),K.max),hit:renderFoe,done:()=>after(()=>{rage(K);note(`大招打了 ${num(w)}。`)})})}
+function forge(s,el){const c=upCost(up(s));if(T.gem<c){note(`还差 ${c-T.gem} 颗强化石。小怪会掉，大事掉得多。`);return}const was=T.pow;put('me/main',{up:{[s]:up(s)+1}});SND.forge();changed();render(true);const e=$(`[data-do="forge:${s}"]`);floatAt(e,`战力 +${num(T.pow-was)}`,'up');e?.closest('li')?.animate?.([{filter:'brightness(1.5)'},{filter:'none'}],{duration:calm?0:420})}
+const putOn=(s,n)=>{put('me/main',{wear:{[s]:n}});changed()};
+
 // ── 目标 ─────────────────────────────────────────────────
-const hitGoal=(g,was,el,x)=>{busy++;floatAt(el,x);render();Yard.sync();Yard.slap(g,goalOf(g).c,()=>after(()=>{if(G(g).over&&!was)thenPop(()=>winPop(g))}))};
+const hitGoal=(g,was,el,x)=>{busy++;floatAt(el,x);render();Battle.sync();const done=()=>after(()=>{if(G(g).over&&!was)thenPop(()=>winPop(g))});page=='goal'?Battle.slap(goalOf(g).c,{hit:renderFoe,done}):setTimeout(done,calm?0:400)};
 function doStep(g,s,el){const on=goalOf(g).steps[s].d,was=G(g).over;put('goals/'+g,{steps:{[s]:{d:on?null:key()}}});
  if(on){SND.tap();changed();note('这一步又没走了。');return}
- for(const p in docs)if(p.startsWith('months/'))for(const[d,v]of live(docs[p].d))for(const[n,q]of live(v.k))if(q.g==g&&q.p==s&&!q.a&&q.t)putDay(p.slice(7)+'-'+d,{k:{[n]:{a:clock()}}}); // 清单里写着同一步的，也一起勾上
+ for(const p in docs)if(p.startsWith('months/'))for(const[d,v]of live(docs[p].d))for(const[n,q]of live(v.k))if(q.g==g&&q.p==s&&!q.a&&q.t){const k=p.slice(7)+'-'+d;seal(k);putDay(k,{k:{[n]:{a:clock(),w:blow(q.c??3,q.s||0,k).w}}})} // 清单里写着同一步的，也一起勾上
  clearDay(key());tally();hitGoal(g,was,el,'+'+XP.step)}
 function added(g,n){const o=goalOf(g),t=key(),was=G(g).over,first=!addsOf(o).some(([,a])=>a.d==t),a=id();put('goals/'+g,{adds:{[a]:{n,d:t,o:Date.now()}}});tally();
  return el=>{hitGoal(g,was,el,first?'+'+XP.add:'记上了');note(`「${o.t}」${n>0?'记上了':'减了'} ${num(Math.abs(n))} ${unit(o)}。`,()=>{put('goals/'+g,{adds:{[a]:null}});changed()})}}
-function win(g){put('goals/'+g,{won:key()});closePop();changed();Yard.cheer(40);SND.up();note(`奖杯摆进陈列馆了，再加 ${XP.win}。`);levelUp(1600)}
+function win(g){put('goals/'+g,{won:key()});closePop();changed();Battle.cheer(40);SND.up();note(`奖杯摆进陈列馆了，再加 ${XP.win} 经验、20 颗强化石。`);levelUp(1600)}
 const dueDefault=()=>{const d=new Date;return`${d.getFullYear()+(d.getMonth()>8?1:0)}-12-31`};
 function addGoal(o){const g=id(),steps={};(o.steps||[]).forEach((t,i)=>steps['s'+i]={t,o:i});const same=goals().filter(([,x])=>x.c==o.c).length;
  put('goals/'+g,{t:o.t,c:+o.c,pal:same%2,kind:o.kind||(o.to?'num':'step'),o:Date.now(),made:key(),due:o.due||dueDefault(),...o.gift?{gift:o.gift}:{},...o.to?{from:+o.from||0,to:+o.to,unit:o.unit||''}:{},...o.habit?{habit:o.habit}:{},steps});return g}
@@ -52,22 +60,47 @@ function addGoal(o){const g=id(),steps={};(o.steps||[]).forEach((t,i)=>steps['s'
 function petFor(t){const used=habits().map(([,h])=>h.i),i=PET.findIndex((p,i)=>p.re.test(t)&&!used.includes(i));return i>=0?i:[0,1,2,3,4,5,6,7].find(i=>!used.includes(i))??hash(t.length,t.charCodeAt(0)||0)*8|0}
 const addHabit=(t,c,i)=>{const n='h'+id();put('me/habits',{[n]:{t,c:+c,i:i??petFor(t),o:Date.now()+(addTask.n=(addTask.n||0)+1)/1000,made:key()}});return n};
 
-// ── 金币：收罐子、换奖励 ─────────────────────────────────────────
-function collect(){const n=jarCoins();SND.tap();if(!n){note(habits().length?'罐子是空的。伙伴醒着才捡，先去打个卡。':'罐子是空的。有了伙伴，它们会替你捡金币。');return}
- const h=Math.floor(jarHours());putDay(key(),{i:(dayOf(key()).i||0)+n});put('me/main',{seen:Date.now()});SND.coin();Yard.rain(Math.min(14,4+n/3));Yard.hopAll();changed();note(h?`这 ${h} 小时，伙伴替你捡了 ${n} 个金币。`:`收下 ${n} 个金币。`)}
+// ── 金币：收宝箱、换奖励 ─────────────────────────────────────────
+function collect(){const n=jarCoins(),from=$('#jar').getBoundingClientRect(),to=$('#coins').getBoundingClientRect();SND.tap();if(!n){note(habits().length?'宝箱还是空的。伙伴醒着才捡金币，先去打个卡。':'宝箱还是空的。有了伙伴，它们会替你捡金币。');return}
+ const h=Math.floor(jarHours());putDay(key(),{i:(dayOf(key()).i||0)+n});put('me/main',{seen:Date.now()});SND.open();Battle.hopAll();if(from.width&&!calm){$('#jarp').innerHTML=pic('chest:'+($('#jar').dataset.s||0)+'o',54);for(let i=0;i<Math.min(12,3+n/4);i++)setTimeout(()=>fly(from,to.left+to.width/2,to.top+to.height/2,pic('ic:coin',24)).then(()=>SND.ding()),i*45);setTimeout(()=>{delete $('#jar').dataset.s;Battle.sync()},1100)}changed();note(h?`这 ${h} 小时，伙伴替你捡了 ${n} 个金币。`:`收下 ${n} 个金币。`)}
 function buy(r){const o=shopDoc().rewards[r];if(T.coins<o.p)return;const b=id();put('me/shop',{buys:{[b]:{t:o.t,p:o.p,d:key()}}});changed();SND.open();
- openPop(`<h2>${esc(o.t)}</h2><div class="loot r2">${pic('ic:'+iconOf(o.t),120)}</div><p>花了 ${num(o.p)} 个金币，是你自己挣的。去吧。</p><div class="two"><button type="button" class="plain" data-do="unbuy:${b}">撤回</button><button type="button" class="big x">这就去</button></div>`)}
-const ICONS=[[/茶|咖啡|奶茶|喝|饮/,'tea'],[/电影|剧|演出|票|展/,'film'],[/吃|餐|饭|火锅|烧烤|蛋糕/,'bowl'],[/书/,'book'],[/旅|玩|出去|走走|逛|酒店/,'trip'],[/睡|觉|躺|休息|泡澡|按摩/,'rest']],iconOf=t=>ICONS.find(([r])=>r.test(t))?.[1]||'gift';
+ openPop(`${ribbon('换到了')}${shine(pic('ic:'+iconOf(o.t),118))}<h2>${esc(o.t)}</h2><p>花了 ${num(o.p)} 个金币，是你自己挣的。去吧。</p><div class="two"><button type="button" class="plain" data-do="unbuy:${b}">撤回</button><button type="button" class="big x">这就去</button></div>`)}
+const ICONS=[[/茶|咖啡|奶茶|喝|饮/,'tea'],[/电影|剧|演出|票|展/,'film'],[/吃|餐|饭|火锅|烧烤|蛋糕/,'bowl'],[/书/,'c1'],[/旅|玩|出去|走走|逛|酒店/,'trip'],[/睡|觉|躺|休息|泡澡|按摩/,'rest']],iconOf=t=>ICONS.find(([r])=>r.test(t))?.[1]||'gift';
 
-// ── 升级、变样、打赢 ──────────────────────────────────────────
+// ── 升级、过关、打倒魔王、变样、打赢目标 ────────────────────────────────
+const ribbon=t=>`<h2 class="ribbon"><span>${t}</span></h2>`,shine=(html,cls='')=>`<div class="shine ${cls}"><i></i><div>${html}</div></div>`;
 let lvT=0;
 function levelUp(ms=0){clearTimeout(lvT);lvT=setTimeout(()=>{if(busy||pop.open||talk.open){if(busy)levelUp(400);return}
- const m=main(),l=m.lv||1,owe=l-1-live(m.gear).length-(m.bonus||0)/100; // 上次箱子没开就关了页面，接着开
+ const K=Object.values(T.kings||{}).find(k=>k.r>(docs['months/'+k.m]?.b?.s||0));if(K&&mode!='wait'){crownPop(K);return} // 打倒了魔王，还没领东西
+ if(isleUp())return;const m=main(),l=m.lv||1,owe=l-1-live(m.gear).length-(m.bonus||0)/100; // 上次箱子没开就关了页面，接着开
  if(owe<=0){if(T.lv.l<=l)return;put('me/main',{lv:l+1})}SND.up();levelPop(main().lv)},calm?0:ms)}
-function levelPop(l){const t=TITLE.find(x=>x[0]==l),i=HOUSE.findIndex(h=>h.l==l),left=GEAR.filter(g=>!main().gear?.[g[0]]).length;
- openPop(`<h2>升到 ${l} 级</h2>${t?`<p>称号换成「${t[1]}」。</p>`:''}${i>0?`<div class="swap">${pic('house:'+(i-1),56)}${pic('house:'+i,110)}</div><p>${HOUSE[i-1].n}换成${HOUSE[i].n}了。</p>`:''}${left?`<button type="button" class="chest" data-do="chest" aria-label="打开宝箱">${pic('chest:shut',150)}</button><p>点一下箱子。</p>`:`<div class="loot">${pic('kid:'+suit(),150,'happy')}</div><p>箱子都开完了，这次给 100 个金币。</p><div class="two"><button type="button" class="big" data-do="bonus">收下</button></div>`}`,'must')}
-function unbox(){const free=GEAR.map((g,i)=>i).filter(i=>!main().gear?.[GEAR[i][0]]),has=[0,1,2].filter(r=>free.some(i=>GEAR[i][2]==r));if(!has.length){closePop();return}let q=Math.random()*has.reduce((s,r)=>s+ODDS[r],0);const r=has.find(r=>(q-=ODDS[r])<0)??has[0],i=pick(free.filter(i=>GEAR[i][2]==r)),g=GEAR[i];put('me/main',{gear:{[g[0]]:1}});SND.open();const w={...wear(),[g[1]]:g[0]};
- openPop(`<h2>${g[0]}</h2><p>${RARE[r]}的，放进衣柜了。</p><div class="loot r${r}">${pic(`kid:${w.hat||''}+${w.hold||''}`,190,'happy')}</div><div class="two"><button type="button" class="plain x">先收着</button><button type="button" class="big" data-do="puton:${i}">${g[1]=='hat'?'戴上':'拿着'}</button></div>`)}
-const suit=()=>`${wear().hat||''}+${wear().hold||''}`;
-function growPop(h){const o=docs['me/habits'][h],a=T.habit[h],P=PET[o.i];if(!a.f)return;SND.up();openPop(`<h2>${P.f[a.f-1]}长成${P.f[a.f]}了</h2><div class="swap">${pic(`pet:${o.i}:${a.f-1}`,76)}${pic(`pet:${o.i}:${a.f}`,176,'happy')}</div><p>${P.up[a.f-1]}</p><p class="soft">「${esc(o.t)}」打了 ${a.n} 次卡。</p><div class="two"><button type="button" class="big x">真好</button></div>`)}
-function winPop(g){const o=goalOf(g);if(!o?.t||o.won)return;const b=bossOf(o);openPop(`<h2>${b.n}认输了</h2><div class="loot r2">${pic(`boss:${o.c}:${o.pal||0}`,190,'dizzy')}</div><p><b class="em">${esc(o.t)}</b>，你做到了。</p>${o.gift?`<p>说好的奖励：${esc(o.gift)}。</p>`:''}<div class="two"><button type="button" class="big" data-do="win:${g}">收下奖杯</button></div>`)}
+const stars3=n=>`<div class="stars3" role="img" aria-label="${n} 颗星">${[0,1,2].map(i=>`<span class="${i<n?'on':''}" style="--i:${i}">${pic('ic:star',i==1?84:66)}</span>`).join('')}</div>`;
+// 一天的事都做完：过关
+function clearPop(k){const o=T.day[k],L=tasksOf(k),H=live(dayOf(k).h).length,w=sum(L.map(([,q])=>q.w||0))+sum(live(dayOf(k).h).map(([,w])=>w>1?w:0))+sum(live(dayOf(k).u).map(([,w])=>w));SND.win();Battle.cheer(20);
+ openPop(`${ribbon(`${+k.slice(5,7)}-${+k.slice(8)} 过关`)}${stars3(starsOf(k))}<ul class="foes">${L.slice(0,8).map(([,q])=>`<li>${pic(`mob:${q.c}:${q.s}`,50,'hurt')}</li>`).join('')}</ul><dl class="tally"><div><dt>打倒小怪</dt><dd>${L.length} 只</dd></div>${H?`<div><dt>伙伴出手</dt><dd>${H} 次</dd></div>`:''}<div><dt>一共打了</dt><dd>${num(w)}</dd></div><div><dt>得了</dt><dd>${pic('ic:star',22)}${o.x} ${pic('ic:gem',22)}${sum(L.map(([,q])=>SIZE[q.s].g))+3}</dd></div></dl><p class="soft">全做完，多给了 ${XP.clear} 经验、3 颗强化石。</p><div class="two"><button type="button" class="big x">收下</button></div>`,'win')}
+// 打倒了这个月的魔王
+function crownPop(K){const Q=KING[K.i],s=K.r,g=SPOIL[K.i],first=s==1;SND.win();want('king'+two(K.i),`arm_${LOOK[g]}`);
+ openPop(`${ribbon(`打倒了${Q.n}`)}<div class="arena" style="${landCss(K.i)}">${pic('king:'+K.i,190,'dizzy')}</div><p class="quote">${Q.end}</p>${first?`<div class="card4 r3"><span class="frame">${pic('gear:'+g,84)}</span><span><small>抢到它的武器</small><b>${g}</b><em>传说，攻击 +${SLOT.hold.base[3]}%</em></span></div>`:''}<p class="gain">${pic('ic:coin',26)}+${PRIZE.coins}${pic('ic:gem',26)}+${PRIZE.win+PRIZE.gems}</p><p class="soft">${K.m==monOf(key())?'它换了更厚的盔甲，又爬起来了。再打倒，再给一份。':`${+K.m.slice(5)} 月的魔王，倒了。`}</p><div class="two"><button type="button" class="big" data-do="crown:${K.m}">收下</button></div>`,'must win')}
+function levelPop(l){const t=TITLE.find(x=>x[0]==l),i=HOUSE.findIndex(h=>h.l==l),left=GEAR.filter(g=>!g[3]&&!main().gear?.[g[0]]).length;
+ openPop(`${ribbon(`升到 ${l} 级`)}${i>0?`<div class="swap">${pic('home:'+(i-1),66)}${pic('home:'+i,140)}</div><p>${HOUSE[i-1].n}换成${HOUSE[i].n}了。</p>`:shine(pic('kid',176,'happy'))}${t?`<p>从今天起，你是<b class="em">${t[1]}</b>。</p>`:''}<p class="gain">${pic('ic:sword',26)}战力 ${num(T.pow)}</p>${left?`<button type="button" class="chest" data-do="chest" aria-label="打开宝箱">${pic('chest:1',138)}</button><p>点一下箱子，里面有一件装备。</p>`:`<p>箱子都开完了，这次给 100 个金币。</p><div class="two"><button type="button" class="big" data-do="bonus">收下</button></div>`}`,'must win')}
+const gearSay=g=>`${SLOT[g[1]].a} +${SLOT[g[1]].base[g[2]]}%`;
+async function unbox(el){const free=GEAR.filter(g=>!g[3]&&!main().gear?.[g[0]]),has=[0,1,2,3].filter(r=>free.some(g=>g[2]==r));if(!has.length){closePop();return}el.disabled=true;let q=Math.random()*sum(has.map(r=>ODDS[r]));const r=has.find(r=>(q-=ODDS[r])<0)??has[0],g=pick(free.filter(g=>g[2]==r)),j=GEAR.indexOf(g);put('me/main',{gear:{[g[0]]:1}});tally();want('gear',sheetOf(nameOf('gear:'+g[0])));
+ if(!calm){el.classList.add('go');SND.shake();await wait(620)}el.innerHTML=pic('chest:1o',138);SND.open();await wait(calm?0:380);const d=powIf(g[1],g[0]),on=worn()[g[1]];
+ openPop(`${ribbon(RARE[r]+SLOT[g[1]].n)}${shine(pic('gear:'+g[0],128),'r'+r)}<h2>${g[0]}</h2><p>${gearSay(g)}</p><p class="soft">收着也有用：每多一件，攻击多 0.5%。</p>${d?`<p class="gain ${d>0?'plus':'less'}">换上以后，战力 ${d>0?'+':'−'}${num(Math.abs(d))}</p>`:''}<div class="two"><button type="button" class="${d<0?'big':'plain'} x">先收着</button><button type="button" class="${d<0?'plain':'big'}" data-do="puton:${j}">${{hat:'戴上',hold:'拿着',back:'背上'}[g[1]]}</button></div>`,'win');renderHead(true);render()}
+function growPop(h){const o=docs['me/habits'][h],a=T.habit[h],P=PET[o.i];if(!a.f)return;SND.win();openPop(`${ribbon('伙伴变样了')}<div class="swap">${pic(`pet:${o.i}:${a.f-1}`,84)}${pic(`pet:${o.i}:${a.f}`,172,'happy')}</div><h2>${P.f[a.f-1]}长成${P.f[a.f]}了</h2><p>${P.up[a.f-1]}</p><p class="soft">「${esc(o.t)}」打了 ${a.n} 次卡。</p><div class="two"><button type="button" class="big x">真好</button></div>`,'win')}
+// 小岛：做完事情以后，看看哪栋房子长高了、哪条路亮了。told 是已经说过的，撤回又重做不再说一遍
+let told=null;
+const isleNow=()=>({m:mode,l:T.area.map(a=>a.l),t:TIE.map((_,i)=>tieLv(i))}),hush=()=>{const n=isleNow(),o=told?.m==mode?told:n;told={m:mode,l:n.l.map((l,i)=>Math.max(l,o.l[i])),t:n.t.map((l,i)=>Math.max(l,o.t[i]))}};
+function isleUp(){
+ if(told?.m!=mode){hush();return false}const n=isleNow(),i=n.l.findIndex((l,i)=>l>told.l[i]),j=n.t.findIndex((l,i)=>l>told.t[i]);
+ if(i>=0){const was=told.l[i],l=told.l[i]=n.l[i],c=CAT[i];if(form(l)>form(was)){builtPop(i,was);return true}
+  const t=`${c.p}升到 ${l} 级`,s=`${c.k}的伤害 +${pct(skill(i)-1)}`;SND.up();if(page=='today')Battle.shout(t,s,1.7,'#ffe27a');else note(`${t}，${s}。`);levelUp(1800);return true}
+ if(j>=0){told.t[j]=n.t[j];litPop(j);return true}return false}
+const toIsle=()=>`<div class="two">${btn('shut','好')}${btn('go:isle','去岛上看看','big')}</div>`;
+// 房子盖好了、盖大了：招式跟着升一式，再说说旁边那条路还差什么
+function builtPop(i,was){const c=CAT[i],l=T.area[i].l,f=form(l),near1=TIE.map((t,j)=>[t,j]).filter(([t,j])=>(t.a==i||t.b==i)&&tieLv(j)<TIES.length).sort((a,b)=>tieLv(a[1])-tieLv(b[1]))[0];SND.win();Battle.cheer(16);
+ openPop(`${ribbon(`${c.p}${f>1?'盖大了':'盖好了'}`)}<div class="swap">${pic(`place:${i}:${was}`,92)}${pic(`place:${i}:${l}`,176)}</div><p>「${c.n}」的事一件一件做，它就长到 ${l} 级了。</p><div class="card4 r2"><span class="frame">${pic('skill:'+i,66)}</span><span><small>招式跟着升</small><b>${c.k} ${FORMN[f]}</b><em>伤害 +${pct(skill(i)-1)}</em></span></div>${near1?`<p class="soft">旁边那条路「${near1[0].n}」，${tieLv(near1[1])?'下一档要':'点亮要'}${tieGap(near1[1])}。</p>`:''}${toIsle()}`,'win')}
+// 挨着的两栋都够高，中间的路亮了
+function litPop(j){const t=TIE[j],l=tieLv(j);SND.win();Battle.cheer(24);
+ openPop(`${ribbon(l>1?`羁绊升到 ${l} 档`:'路亮了')}<div class="pair big0 lit0">${pic(`place:${t.a}:${T.area[t.a].l}`,122)}<i class="knot on">${pic('ic:'+t.ic,44)}</i>${pic(`place:${t.b}:${T.area[t.b].l}`,122)}</div><h2>${t.n}</h2><p>${CAT[t.a].p}和${CAT[t.b].p}都到 ${TIES[l-1]} 级，${l>1?'中间的路更亮了':'中间的路亮起来了'}。</p><p class="gain">${t.t(t.v[l-1])}</p>${toIsle()}`,'win')}
+function winPop(g){const o=goalOf(g);if(!o?.t||o.won)return;const b=bossOf(o);SND.win();openPop(`${ribbon(`${b.n}认输了`)}${shine(pic(`boss:${o.c}:${o.pal||0}`,186,'dizzy'),'r3')}<h2>${esc(o.t)}</h2><p>你做到了。</p>${o.gift?`<p>说好的奖励：<b class="em">${esc(o.gift)}</b></p>`:''}<p class="gain">${pic('ic:star',26)}+${XP.win}${pic('ic:gem',26)}+20</p><div class="two"><button type="button" class="big" data-do="win:${g}">收下奖杯</button></div>`,'win')}

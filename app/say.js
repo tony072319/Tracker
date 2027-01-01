@@ -25,7 +25,12 @@ const bits=s=>{const a=s.split('、');return a.length>1&&a.every(x=>VERB.test(x.
 const like=t=>new RegExp([...t.replace(/\s/g,'')].map(c=>c.replace(/[^\p{L}\p{N}]/u,'\\$&')).join('.{0,4}')); // 习惯叫「看书」，说「看了会儿书」也认得
 // 一句话去掉口水话：嗯、帮我、今天、记得、要……
 const trim=s=>s.replace(/^(嗯|呃|啊|哦|那个|就是|对了|我|今天|昨天|前天|昨晚|刚才|刚刚|已经|帮我|提醒我|加一个|加个|还|也)+/,'').replace(/^明早/,'早上').replace(/^明晚/,'晚上').replace(new RegExp(`^(${DAY}|(\\d{1,2}|${N}{1,2})月(\\d{1,2}|${N}{1,3})[号日]|(\\d{1,2}|${N}{1,3})号|下个?(月|周|星期|礼拜))的?`),'').replace(/^(早上|上午|中午|下午|晚上)?(我)?(还)?(记得|别忘了|准备|打算|需要|要|得|想)+(去(?=.{2}))?/,'$1');
-const parse=text=>text.replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(new RegExp(`([^\\s，,。；;！!？?、到从是在把了等给约订和跟的上下个我])(?=(${DAY})(?!的|前|之前|以前))`,'g'),(m,a,d,i,all)=>a+(all.slice(i+1).startsWith('后天')&&a=='大'?'':'，')).split(/[，,。；;！!？?\n]+|然后|还有(?![点些一二两三\d])|另外|顺便|以及/).flatMap(bits).map(s=>s.trim()).filter(s=>s.length>1&&!/^(没事了?|没什么|没有了?|好的|好了|可以|就这些|就这样|差不多|对的?|是的|谢谢|[嗯啊哦]+)$/.test(s)).map(raw=>{
+// 去掉开头结尾的「呃、嗯、那个」。剩下只有「今天」「下午」这种，就不算一件事，回空
+const ONLY=new RegExp(`^(?:${DAY}|(?:\\d{1,2}|${N}{1,2})月(?:\\d{1,2}|${N}{1,3})[号日]|(?:\\d{1,2}|${N}{1,3})号|下个?(?:月|周|星期|礼拜)|早上|上午|中午|下午|晚上|现在|待会儿?|等会儿?|等下|一会儿?)+的?$`);
+const plain=s=>{s=s.replace(/^(?:[呃嗯啊哦噢喔唉诶欸哎\s，,、。.!！~～…]|那个(?!人)|就是|然后|对了)+|[\s，,、。.~～…呃嗯]+$/g,'');return!trim(s)||ONLY.test(s)?'':s};
+// 单说一个「明天」，就管住后面几件，到下一个说日子的为止
+const carry=L=>{let d='';return L.flatMap(s=>{const p=s.replace(/^[呃嗯啊哦，,\s]+/,'');if(!plain(s)){if(ONLY.test(p))d=p=='今天'?'':p;return[]}if(new RegExp(`${DAY}|[号日]|下个?月`).test(s)){d='';return[s]}return[d+s]})};
+const parse=text=>carry(text.replace(/[呃嗯]+[，,、]?/g,'').replace(/(\d),(?=\d{3}(?!\d))/g,'$1').replace(new RegExp(`([^\\s，,。；;！!？?、到从是在把了等给约订和跟的上下个我])(?=(${DAY})(?!的|前|之前|以前))`,'g'),(m,a,d,i,all)=>a+(all.slice(i+1).startsWith('后天')&&a=='大'?'':'，')).split(/[，,。；;！!？?\n]+|然后|还有(?![点些一二两三\d])|另外|顺便|以及/).flatMap(bits).map(s=>s.trim()).filter(s=>s.length>1&&!/^(没事了?|没什么|没有了?|好的|好了|可以|就这些|就这样|差不多|对的?|是的|谢谢|[嗯啊哦]+)$/.test(s))).map(raw=>{
  const p=raw.replace(/重要|主要|要是|了解|为了|除了|算了|不要紧/g,''),day=new RegExp(`明天|后天|明早|明晚|下个?(月|周|星期|礼拜)|${WD}末`).test(p),past=/昨|前天|上个?(周|星期|礼拜)|刚/.test(p),plan=!past&&(/要|记得|准备|打算|别忘|待会|等会|等下|晚点/.test(p)||day||/约了|订了|约好/.test(p)&&saidDay(p)!=key());
  const no=!plan&&/没(?!错|事|问题|关系)|不想|忘了|不了/.test(p),did=!plan&&!no&&/了|过$/.test(p),n=howMany(p),H=habits().find(([,h])=>like(h.t).test(raw)),t=trim(raw)||raw;
  if(!did&&!no&&/每天|每晚|每周|每个月|养成|坚持/.test(p)){const h=raw.replace(/^.*?(每天|每晚|每周|养成|坚持)/,'').replace(/^(都|要|去|每天|坚持)+|的?(好)?习惯$/g,'').trim()||t;return{raw,kind:'habit',t:h,c:catOf(h)}}

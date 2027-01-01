@@ -1,105 +1,54 @@
 'use strict';
-// 所有东西都现画，没有图片。原点在脚底正中，往上是负数，主角大约 100 高。
-// 这个文件：画笔、表情、主角和他的穿戴、我家、最早的四只坏毛病。伙伴和大怪在 cast.js，小岛在 island.js。
-const LINE='#4a2b3f',EYE='#3b2233';
-const P2={};
-const inked=(c,p,fill,lw=3.4,line=LINE)=>{if(fill){c.fillStyle=fill;c.fill(p)}if(lw){c.lineWidth=lw;c.strokeStyle=line;c.stroke(p)}};
-const path=(c,d,fill,lw,line)=>inked(c,P2[d]??=new Path2D(d),fill,lw,line);
-const oval=(c,x,y,rx,ry,fill,lw=0,rot=0,line)=>{const p=new Path2D;p.ellipse(x,y,rx,ry,rot,0,Math.PI*2);inked(c,p,fill,lw,line)};
-const at=(c,x,y,rot,s,f)=>{c.save();c.translate(x,y);if(rot)c.rotate(rot);if(s!==1)Array.isArray(s)?c.scale(...s):c.scale(s,s);f(c);c.restore()}; // 挪、转、缩放之后再画
-const wire=(c,d,w,col)=>{const p=P2[d]??=new Path2D(d);c.lineWidth=w+6.4;c.strokeStyle=LINE;c.stroke(p);c.lineWidth=w;c.strokeStyle=col;c.stroke(p)}; // 带描边的粗线：茎、手臂
+// 画图。所有的图都从 art/ 里的大图上抠，抠哪一块写在 sprites.js 里（那份是 art3d/pack.py 写出来的）。
+// 画布上用 draw，网页里用 pic。没下载好的图先空着，到了自己会补上。
 
-// ── 表情：全家共用一张脸 ───────────────────────────────────────
-function face(c,x,y,{g=15,e=1,mood='ok',look=0,blush='#ff9a93',mouth=1}={}){
- c.save();c.translate(x+look,y);c.lineCap='round';c.strokeStyle=EYE;c.fillStyle=EYE;
- if(blush){c.globalAlpha=.75;oval(c,-g-9*e,8.5*e,5.6*e,3.4*e,blush);oval(c,g+9*e,8.5*e,5.6*e,3.4*e,blush);c.globalAlpha=1}
- for(const s of[-1,1])at(c,s*g,0,0,e,c=>{c.lineWidth=3;c.strokeStyle=EYE;
-  if(mood=='happy')path(c,'M-5.5 2Q0-7 5.5 2',0,3.2,EYE);
-  else if(mood=='shut')path(c,'M-5 0Q0 3.6 5 0',0,3,EYE);
-  else if(mood=='hurt')at(c,0,0,0,[s,1],c=>path(c,'M4.5-5L-4 0L4.5 5',0,3.2,EYE));
-  else if(mood=='dizzy')path(c,'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',0,3.2,EYE);
-  else if(mood=='lazy'){path(c,'M-6-1H6C6 5 3 7 0 7C-3 7-6 5-6-1Z',EYE,0);oval(c,-1.6,2.2,1.7,1.7,'#fff');path(c,'M-7.5-1.4H7.5',0,3,EYE)}
-  else{oval(c,0,0,4.7,6.6,EYE);oval(c,-1.6,-2.4,2,2.1,'#fff');oval(c,1.6,2.9,1,1,'#fff');if(mood=='fight')path(c,s<0?'M-7-11L4-7.5':'M7-11L-4-7.5',0,3.2,EYE)}});
- if(mouth){const m={ok:'M-4 7Q0 11 4 7',fight:'M-4 9.5Q0 6.5 4 9.5',shut:'M-3 8.5Q0 10 3 8.5',lazy:'M-4 11Q0 8.5 4 11',hurt:'M-5 12Q-2.5 8 0 11Q2.5 14 5 10',dizzy:'M-5 11Q-2.5 8 0 11Q2.5 14 5 11'}[mood];
-  c.scale(e,e);if(mood=='happy'){path(c,'M-6 6H6C6 13 3 15.5 0 15.5C-3 15.5-6 13-6 6Z','#a8324a',2.6,EYE);oval(c,0,13.4,3,1.8,'#ff8f8f')}else path(c,m,0,2.7,EYE)}
- c.restore()}
+const AT={};for(const f in SHEET)for(const n in SHEET[f].at||{})AT[n]=[f,...SHEET[f].at[n]]; // 名字 → 文件, x, y, 宽, 高, 左上角离原点 ox, oy, 一格几个像素
+const IMG={},src=f=>`art/${f}.webp`;
+// 要一张图。还没下好先回 null，下好了叫一声 got
+let got_=null;const img=(f,again=2)=>{let i=IMG[f];if(!i&&SHEET[f]){i=IMG[f]=new Image;i.src=src(f);i.decode().then(()=>{i.ok=1;got_?.()},()=>{delete IMG[f];if(again)setTimeout(()=>img(f,again-1),900)})}return i?.ok?i:null};
+const want=(...L)=>L.forEach(f=>img(f)),sheetOf=n=>AT[n]?.[0];
 
-// ── 主角。look 往哪边看，step 走路，arms 两只手抬多高（弧度），hat 和 hold 是背包里的 ──
-function kid(c,{mood='ok',look=0,step=0,arms=[.35,.35],hat='',hold='',t=0}={}){
- c.lineJoin=c.lineCap='round';
- const arm=s=>{const a=arms[s<0?0:1],up=a>1.5;at(c,s*(up?20:15),up?-34:-31,-s*a,up?1.35:1,c=>{path(c,'M-4.6-1C-5.6 7-5.6 11-4.6 15C-2 19 2 19 4.6 15C5.6 11 5.6 7 4.6-1Z','#ffc93c');if(s>0&&hold)at(c,0,20,/气球|雨伞|灯笼|冰淇淋/.test(hold)?a+(up?.25:.75):2.5,1,c=>HOLD[hold](c,t));oval(c,0,17,5,5,'#ffe3cd',3.4)})},raised=s=>arms[s<0?0:1]>1.5;
- const f=Math.sin(t*4)*2.5;
- path(c,`M-6-33C-22-32-34-${28-f}-45-${21-f}C-40-${16-f}-37-${15-f}-33-${12-f}C-24-20-14-23-4-24Z`,'#f2574c');
- for(const s of[-1,1])if(!raised(s)&&s<0)arm(s);
- for(const s of[-1,1])oval(c,s*9+look*.3,-5-Math.max(0,Math.sin(step+(s>0?Math.PI:0)))*7,9,6,'#3aa6a0',3.4);
- path(c,'M-15-36C-20-24-21-15-19-9C-9-4 9-4 19-9C21-15 20-24 15-36Z','#ffc93c');
- if(!raised(1))arm(1);
- path(c,'M-20-37C-10-30 10-30 20-37C24-32 22-27 17-25C6-20-6-20-17-25C-22-27-24-32-20-37Z','#ff6b5e');
- oval(c,-40+look*.4,-55,6.5,7.5,'#ffe3cd',3.4);oval(c,40+look*.4,-55,6.5,7.5,'#ffe3cd',3.4);
- path(c,'M0-98C29-98 42-81 42-61C42-41 25-31 0-31C-25-31-42-41-42-61C-42-81-29-98 0-98Z','#ffe3cd');
- face(c,0,-53,{g:16.5,e:1.12,mood,look:look*1.6});
- path(c,'M-44-55C-51-84-33-106-1-107C32-107 51-85 44-55C41-60 38-66 36-71C31-68 27-69 23-73C17-67 8-68 3-74C-4-67-16-66-24-73C-28-68-33-68-37-70C-40-66-42-61-44-55Z','#6b3f57');
- path(c,'M-28-92C-20-98-10-101 0-101',0,4,'#94607c');
- if(!hat||hat=='猫耳朵')path(c,'M-3-105C-9-116 2-122 9-117C4-115 3-110 7-106','#6b3f57');
- if(hat)HAT[hat](c,t);
- for(const s of[-1,1])if(raised(s))arm(s)}
+// 一张图的纯色影子：挨打时闪白用。记最近用过的几张
+const SIL=new Map,sil=(n,col='#fff')=>{const k=n+col,had=SIL.get(k);if(had)return had;const s=AT[n],i=img(s[0]),e=document.createElement('canvas');e.width=Math.ceil(s[3]/2);e.height=Math.ceil(s[4]/2);const c=e.getContext('2d');c.drawImage(i,s[1],s[2],s[3],s[4],0,0,e.width,e.height);c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(0,0,e.width,e.height);SIL.set(k,e);if(SIL.size>14){const[o]=SIL.keys();SIL.get(o).width=0;SIL.delete(o)}return e};
+// 把一张图画在画布上：x y 是它的原点（人物是两脚中间），U 是一格多少点。r 转，sx sy 压扁拉长，a 透明，lit 闪白
+function draw(c,n,x,y,U,o){const s=AT[n],i=s&&img(s[0]);if(!i)return;const k=U/s[7];c.save();c.translate(x,y);if(o){if(o.r)c.rotate(o.r);if(o.a!=null)c.globalAlpha*=clamp(o.a)}c.scale(k*(o?.sx??1),k*(o?.sy??1));c.drawImage(i,s[1],s[2],s[3],s[4],s[5],s[6],s[3],s[4]);if(o?.lit>0){c.globalAlpha*=clamp(o.lit);c.drawImage(sil(n,o.col),s[5],s[6],s[3],s[4])}c.restore()}
+const tallOf=n=>AT[n]?-AT[n][6]/AT[n][7]:2,wideOf=n=>AT[n]?AT[n][3]/AT[n][7]:2;
 
-// ── 背包里的东西 ─────────────────────────────────────────────
-const HAT={
- 小芽:(c,t)=>at(c,0,-104,Math.sin(t*3)*.1,1.15,c=>sprout(c)),
- 草帽(c){oval(c,0,-86,56,13,'#f6cf6b',3.4);path(c,'M-30-88C-30-114-16-122 0-122C16-122 30-114 30-88C18-82-18-82-30-88Z','#f6cf6b');path(c,'M-30.5-94C-18-87 18-87 30.5-94L30-87C18-81-18-81-30-87Z','#ff6b5e')},
- 贝雷帽(c){path(c,'M-46-82C-52-104-24-122 8-119C40-116 54-100 46-86C26-94-22-92-46-82Z','#e8584f');path(c,'M8-119C8-125 12-128 16-128',0,5)},
- 猫耳朵(c){for(const s of[-1,1])at(c,s*27,-93,s*.35,1,c=>{path(c,'M-13 4C-12-12-5-23 0-27C5-23 12-12 13 4Z','#6b3f57');path(c,'M-6 1C-5-8-2-14 0-17C2-14 5-8 6 1Z','#ffb0b8',0)})},
- 厨师帽(c){path(c,'M-28-88C-32-98-46-100-44-114C-42-126-28-128-22-122C-16-136 16-136 22-122C28-128 42-126 44-114C46-100 32-98 28-88C16-82-16-82-28-88Z','#fff');path(c,'M-28-97C-14-91 14-91 28-97',0,3)},
- 蘑菇帽(c){path(c,'M-54-76C-60-112-28-134 0-134C28-134 60-112 54-76C36-86-36-86-54-76Z','#ff6b5e');oval(c,-24,-107,9,11,'#fff',0,.4);oval(c,10,-119,10,8,'#fff');oval(c,33,-98,8,10,'#fff',0,-.4);path(c,'M-54-76C-60-112-28-134 0-134C28-134 60-112 54-76C36-86-36-86-54-76Z')},
- 巫师帽(c){path(c,'M-32-90C-26-118-8-140 26-150C20-138 24-126 33-90C16-82-16-82-32-90Z','#5a6fd6');oval(c,0,-86,56,12,'#5a6fd6',3.4);path(c,'M-32-94C-16-86 16-86 32-94L33-88C16-80-16-80-33-88Z','#ffc93c');star(c,3,-112,8,'#ffe27a')},
- 皇冠(c){path(c,'M-31-90L-38-120L-18-108L0-130L18-108L38-120L31-90C16-84-16-84-31-90Z','#ffcf3f');oval(c,0,-99,5,6,'#ff6b5e',2.6);oval(c,-19,-98,3.4,4,'#5ac8e8',2.2);oval(c,19,-98,3.4,4,'#5ac8e8',2.2)},
- 兔耳朵(c,t){for(const s of[-1,1])at(c,s*17,-98,s*.2+Math.sin(t*3+s)*.05,1,c=>{path(c,'M-10 4C-15-20-11-46 0-49C11-46 15-20 10 4Z','#fff');path(c,'M-4-1C-7-18-5-34 0-37C5-34 7-18 4-1Z','#ffb0b8',0)})},
- 睡帽(c,t){path(c,'M-36-84C-34-112-10-128 12-126C36-124 56-112 60-88C52-96 44-99 36-97C38-92 38-88 36-84C16-94-16-94-36-84Z','#6b78d8');star(c,-4,-108,7,'#ffe27a',0);star(c,22,-112,5,'#ffe27a',0);path(c,'M-40-82C-38-92-16-98 0-98C16-98 38-92 40-82C38-74 16-86 0-86C-16-86-38-74-40-82Z','#fff');at(c,60,-86,Math.sin(t*2)*.2,1,c=>oval(c,0,5,8,8,'#fff',3.4))},
- 圣诞帽(c,t){path(c,'M-34-88C-30-120-8-138 14-136C36-134 52-122 56-104C46-110 38-110 32-106C35-100 36-94 34-88C16-96-16-96-34-88Z','#ff5a52');path(c,'M-40-82C-42-94-16-99 0-99C16-99 42-94 40-82C38-73 16-85 0-85C-16-85-38-73-40-82Z','#fff');oval(c,57,-99,8.500,8.500,'#fff',3.4)},
- 海盗帽(c){path(c,'M-60-84C-56-98-44-102-34-104C-26-134 26-134 34-104C44-102 56-98 60-84C34-98-34-98-60-84Z','#4c4a72');path(c,'M-58-88C-32-102 32-102 58-88',0,3,'#ffcf3f');oval(c,0,-114,8,7,'#fff',2.4);path(c,'M-4-108H4V-103H-4Z','#fff',2.2);oval(c,-3,-114,1.8,2.2,LINE);oval(c,3,-114,1.8,2.2,LINE)},
- 耳机(c){path(c,'M-47-64C-50-126 50-126 47-64',0,12);path(c,'M-47-64C-50-126 50-126 47-64',0,5.6,'#5cc3b2');for(const s of[-1,1]){oval(c,s*48,-58,9,15,'#ffcf3f',3.4);oval(c,s*46,-58,4,9,'#ff9f45',2.4)}},
- 花环(c){path(c,'M-42-82C-28-98 28-98 42-82',0,7,'#58b978');for(const[x,y,k]of[[-38,-84,'#ff9fb8'],[-20,-94,'#fff'],[0,-98,'#ffb25c'],[20,-94,'#cbb8f7'],[38,-84,'#ff9fb8']])at(c,x,y,x*.02,1,c=>{for(let i=0;i<5;i++){const a=i*Math.PI*.4;oval(c,Math.cos(a)*6,Math.sin(a)*6,4.8,4.8,k,2.4)}oval(c,0,0,4,4,'#ffe27a',2.2)})},
- 鲨鱼帽(c){path(c,'M-6-120C-4-138 6-150 16-154C16-142 18-130 24-118Z','#6f9fd8');path(c,'M-52-58C-60-110-28-130 0-130C28-130 60-110 52-58C44-76 34-84 20-86H-20C-34-84-44-76-52-58Z','#6f9fd8');path(c,'M-42-74L-36-66L-31-79L-24-70L-18-84L-10-74L-3-86L4-75L11-85L18-74L24-82L31-69L36-79L42-74C34-88 20-90 0-90C-20-90-34-88-42-74Z','#fff',2.6);for(const s of[-1,1]){oval(c,s*22,-106,4,5,EYE);oval(c,s*22+1.4,-108,1.4,1.6,'#fff')}},
- 宇航帽(c,t){path(c,'M0-124V-140',0,4.4);oval(c,0,-143,5.500,5.500,Math.sin(t*4)>0?'#ff6b5e':'#ffb0a8',3);c.globalAlpha=.3;oval(c,0,-66,60,58,'#bfe9ff');c.globalAlpha=1;oval(c,0,-66,60,58,0,4);path(c,'M-42-86C-38-100-28-108-18-112',0,6,'#fff');path(c,'M-34-19C-22-10 22-10 34-19L37-27C22-18-22-18-37-27Z','#eef2fb',3.4)},
- 小黄鸭(c,t){at(c,2,-104,Math.sin(t*2.6)*.06,1,c=>{path(c,'M-24-6C-30-14-34-18-32-24C-24-24-18-18-12-18H8C18-18 22-8 18 0C14 8-14 8-24-6Z','#ffdf5a');oval(c,12,-26,13,12.500,'#ffdf5a',3.4);path(c,'M22-28C30-29 34-26 33-22C28-19 23-20 21-22Z','#ff9f45',3);oval(c,14,-29,2,2.600,EYE);path(c,'M-12-8C-8-2 2-2 6-10',0,3)})}};
-const HOLD={ // 握把在原点，往上伸
- 木剑(c){path(c,'M-5 2V-34L0-42L5-34V2Z','#e9b878');path(c,'M-11 0H11V7H-11Z','#b9763f');path(c,'M-3.5 7H3.5V17H-3.5Z','#8b5236')},
- 平底锅(c){path(c,'M-3 14V-12H3V14Z','#8b5236');oval(c,0,-29,18,18,'#5b5f78',3.4);oval(c,0,-29,11.5,11.5,'#7d829d');oval(c,1,-29,7,6,'#fff');oval(c,2,-29,3,3,'#ffc93c')},
- 大铅笔(c){path(c,'M-7 12V-28H7V12Z','#ffc93c');path(c,'M-7-28L0-43L7-28Z','#ffe3cd');path(c,'M-2.6-37L0-43L2.6-37Z',LINE,0);path(c,'M-7 5H7V12Q0 17-7 12Z','#ff9aa5')},
- 星星棒(c,t){path(c,'M-3 15V-18H3V15Z','#fff');at(c,0,-30,Math.sin(t*4)*.2,1,c=>star(c,0,0,17,'#ffe27a',3.4))},
- 冰淇淋(c){path(c,'M-11-9H11L0 17Z','#f0b566');path(c,'M-6-4L4 6M6-4L-4 6',0,2,'#b9763f');oval(c,0,-15,13,11,'#ff9fb8',3.4);oval(c,0,-30,10.500,10,'#fff6d8',3.4);oval(c,3,-41,4,4,'#ff5a52',2.6)},
- 雨伞(c){path(c,'M0-30V12C0 19-9 19-9 12',0,4.6);path(c,'M-28-26C-26-52 26-52 28-26C22-32 14-32 9.500-26C5-32-5-32-9.500-26C-14-32-22-32-28-26Z','#6cbcf2');path(c,'M-9.500-26C-9-38-4-44 0-46C4-44 9-38 9.500-26',0,2.8);path(c,'M0-46V-51',0,4.4)},
- 气球(c,t){path(c,'M0 12C-4-4 6-14 3-28',0,2.8);at(c,3,-30,Math.sin(t*2)*.08,1,c=>{path(c,'M0 0L-4 5H4Z','#ff8fa0',2.8);path(c,'M0 0C-14-6-18-18-16-26C-13-40 13-40 16-26C18-18 14-6 0 0Z','#ff8fa0');oval(c,-7,-25,3.400,5,'#fff',0,.4)})},
- 小灯笼(c,t){path(c,'M0 15V-10',0,4.8);path(c,'M-7-9H7V-14H-7Z','#ffcf3f',2.8);c.globalAlpha=.35+Math.sin(t*3)*.1;oval(c,0,-28,25,24,'#ffe27a');c.globalAlpha=1;oval(c,0,-28,16,14.500,'#ff7a52',3.4);path(c,'M-6-41C-11-34-11-22-6-15M6-41C11-34 11-22 6-15',0,2.4);path(c,'M-7-42H7V-47H-7Z','#ffcf3f',2.8)}};
+// ── 名字。pic('pet:4:1',72,'happy') 这样写，冒号后面是编号 ─────────────────────
+const giOf=n=>{const g=gearAt(n);return n=='木剑'?'gi_arm_00':g?`gi_${{hold:'arm',hat:'hat',back:'back'}[g[1]]}_${two(LOOK[n])}`:''};
+const NAME={ic:n=>'icon_'+n,mood:n=>'icon_m'+n,chest:n=>'icon_chest'+n,tool:c=>'icon_c'+c,skill:c=>'icon_k'+c,pet:(i,f,m)=>`pet_${i}${f||0}_${m||'ok'}`,boss:(c,p,m)=>`guard_${c}${p||0}_${m||'fight'}`,king:(i,_,m)=>`king_${two(+i)}_${m||'fight'}`,mob:(c,s,m)=>`mob_${c}${s||0}_${m||'fight'}`,
+ home:i=>'town_h'+i,place:(i,l)=>form(+l)?`town_p${i}${form(+l)}`:'town_p00',town:n=>'town_'+n,gear:giOf};
+const nameOf=(key,mood)=>{const[k,a,b]=key.split(':');return NAME[k](a,b,mood)};
+// 网页里的一张图，装进 size 见方的格子。foot：脚踩着格子的底边
+function pic(key,size,mood,cls=''){if(key=='kid')return kidPic(size,mood);const n=nameOf(key,mood),s=AT[n];if(!s)return`<i class="pic ${cls}" style="width:${size}px;height:${size}px"></i>`;
+ const[W,H]=SHEET[s[0]].s,k=size/Math.max(s[3],s[4]),w=s[3]*k,h=s[4]*k,up=size-h,foot=/^(pet|king|mob|guard|town)/.test(n),r=v=>+v.toFixed(2);
+ return`<i class="pic ${cls}" style="width:${r(w)}px;height:${r(h)}px;margin:${r(foot?up:up/2)}px ${r((size-w)/2)}px ${r(foot?0:up/2)}px;background:url(${src(s[0])}) ${r(-s[1]*k)}px ${r(-s[2]*k)}px/${r(W*k)}px ${r(H*k)}px no-repeat"></i>`}
+// 一张大头：圆框里露出上半截。r 是圆框多大
+function facePic(key,size,mood,zoom=1.7){const n=nameOf(key,mood),s=AT[n];if(!s)return'';const[W,H]=SHEET[s[0]].s,k=size*zoom/s[3],cx=-s[5]*k;
+ return`<i class="pic facepic" style="width:${size}px;height:${size}px;background:url(${src(s[0])}) ${(size/2-cx-s[1]*k).toFixed(1)}px ${(size*.06-s[2]*k).toFixed(1)}px/${(W*k).toFixed(1)}px ${(H*k).toFixed(1)}px no-repeat"></i>`}
 
-function star(c,x,y,r,fill,lw=2.6,k=.56){const p=new Path2D;for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*k:r;p.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}p.closePath();c.lineJoin='round';inked(c,p,fill,lw)}
-const heart=(c,x,y,s,fill,lw)=>at(c,x,y,0,s,c=>path(c,'M0 14C-20 2-19-14-9-14C-4-14-1-11 0-7C1-11 4-14 9-14C19-14 20 2 0 14Z',fill,lw));
+// ── 主角：十几块拼起来，胳膊腿能转，帽子、武器、背饰随便换 ───────────────────────
+// 每一块都对着同一个原点（两脚中间），这里是转轴在哪
+const PIV={neck:[0,-1.241],back:[-.15,-1.227],armN:[-.347,-1.068],armF:[.347,-1.138],legN:[-.217,-.471],legF:[.217,-.514],hand:[-.545,-.463]},AHOGE=['猫耳朵','兔耳朵','耳机','花环']; // 戴这几样，头顶那撮毛还露着
+const kidParts=w=>({hat:w.hat&&gearAt(w.hat)?`hat_${two(LOOK[w.hat])}`:'',ahoge:!w.hat||AHOGE.includes(w.hat),arm:`arm_${two(LOOK[w.hold]??0)}`,back:w.back&&gearAt(w.back)?`back_${two(LOOK[w.back])}`:'',cape:!/披风/.test(w.back||'')});
+// p 是姿势：armN 拿武器的手，wpn 武器，armF 另一只手，legN legF 腿，head 头，r 整个人，sx sy 压扁拉长，lit 闪白。弧度，顺时针为正
+const IDLE={armN:.35,wpn:-.75,armF:.1};
+function drawKid(c,x,y,U,w,m='ok',p=IDLE){const k=kidParts(w),o={lit:p.lit};c.save();c.translate(x,y);if(p.r)c.rotate(p.r);c.scale((p.sx??1)*(p.flip?-1:1),p.sy??1);if(p.a!=null)c.globalAlpha*=p.a;
+ const at=(v,r,f)=>{const[a,b]=PIV[v];c.save();c.translate(a*U,b*U);c.rotate(r||0);c.translate(-a*U,-b*U);f();c.restore()},d=n=>draw(c,n,0,0,U,o);
+ if(k.back)at('back',p.back,()=>d(k.back));if(k.cape)at('back',p.cape,()=>d('hero_cape'));
+ at('armF',p.armF,()=>d('hero_armF'));at('legF',p.legF,()=>d('hero_legF'));at('legN',p.legN,()=>d('hero_legN'));d('hero_body');
+ at('neck',p.head,()=>{d('hero_head_'+m);if(k.hat)d(k.hat);if(k.ahoge)d('hero_ahoge')});
+ at('armN',p.armN,()=>{const[a,b]=PIV.hand;draw(c,k.arm,a*U,b*U,U,{r:p.wpn,...o});d('hero_armN')});c.restore()}
+// 网页里的主角：同样几块，用 CSS 叠。h 是多高的格子，脚踩底边
+function kidPic(h,m='ok',w=worn(),p=IDLE){const U=h/3.75,k=kidParts(w),r=v=>+v.toFixed(2);
+ const one=(n,v,rot,cls='',inner='',at=[0,0])=>{const s=AT[n];if(!s)return'';const[W,H]=SHEET[s[0]].s,q=U/s[7],[a,b]=v?PIV[v]:[0,0];
+  return`<i class="${cls}" style="left:${r(at[0]*U+s[5]*q)}px;top:${r(at[1]*U+s[6]*q)}px;width:${r(s[3]*q)}px;height:${r(s[4]*q)}px;background:url(${src(s[0])}) ${r(-s[1]*q)}px ${r(-s[2]*q)}px/${r(W*q)}px ${r(H*q)}px no-repeat;transform-origin:${r((a-at[0])*U-s[5]*q)}px ${r((b-at[1])*U-s[6]*q)}px;transform:rotate(${rot||0}rad)">${inner}</i>`};
+ const spin=(v,rot,html,cls)=>{const[a,b]=PIV[v];return`<u class="${cls}" style="transform-origin:${r(a*U)}px ${r(b*U)}px;--r:${rot||0}rad">${html}</u>`}; // 一组一起转
+ const hand=PIV.hand,arm=AT[k.arm]?(()=>{const s=AT[k.arm],[W,H]=SHEET[s[0]].s,q=U/s[7];return`<i style="left:${r(hand[0]*U+s[5]*q)}px;top:${r(hand[1]*U+s[6]*q)}px;width:${r(s[3]*q)}px;height:${r(s[4]*q)}px;background:url(${src(s[0])}) ${r(-s[1]*q)}px ${r(-s[2]*q)}px/${r(W*q)}px ${r(H*q)}px no-repeat;transform-origin:${r(-s[5]*q)}px ${r(-s[6]*q)}px;transform:rotate(${p.wpn||0}rad)"></i>`})():'';
+ return`<span class="kid" style="width:${h}px;height:${h}px"><span>${spin('back',0,(k.back?one(k.back):'')+(k.cape?one('hero_cape'):''),'kb')}${spin('armF',p.armF,one('hero_armF'),'kf')}${one('hero_legF')}${one('hero_legN')}${one('hero_body')}${spin('neck',0,one('hero_head_'+m)+(k.hat?one(k.hat):'')+(k.ahoge?one('hero_ahoge'):''),'kh')}${spin('armN',p.armN,arm+one('hero_armN'),'kn')}</span></span>`}
 
-// ── 房子：一路升上去 ─────────────────────────────────────────
-const glass=(c,x,y,r=9)=>{oval(c,x,y,r,r,'#ffe88a',3);path(c,`M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}`,0,2.6)};
-const smoke=(c,x,y,t)=>{for(let i=0;i<3;i++){const a=(t*.35+i/3)%1;c.globalAlpha=.85*(1-a);oval(c,x+Math.sin(a*6+i)*5,y-a*34,4+a*7,4+a*7,'#fff');c.globalAlpha=1}};
-const HOUSE=[
- {l:1,n:'帐篷',d(c){path(c,'M0-66L46 0H-46Z','#ffb25c');path(c,'M0-66L20 0H-20Z','#fff2de',0);path(c,'M0-66L46 0H-46Z');path(c,'M0-44L15 0H-15Z','#6b3f57');path(c,'M0-66V-80L15-74L0-68','#ff6b5e')}},
- {l:3,n:'草屋',d(c){path(c,'M-38 0C-41-14-40-28-37-40H37C40-28 41-14 38 0Z','#fff0d2');path(c,'M-13 0V-18C-13-28-6-32 0-32C6-32 13-28 13-18V0Z','#a8643c');oval(c,7,-13,1.8,1.8,LINE);path(c,'M-58-32C-52-70-28-92 0-92C28-92 52-70 58-32C50-24 46-36 38-28C30-22 26-35 18-28C10-22 4-35-4-28C-12-22-18-35-26-28C-34-22-40-35-46-28C-50-24-54-26-58-32Z','#f7c653');path(c,'M-30-62L-34-48M-10-76L-12-60M14-74L17-58M34-58L38-46M2-52L2-42',0,3.4,'#cf9430')}},
- {l:8,n:'木屋',d(c,t){path(c,'M24-70V-96H38V-58Z','#d97b5c');path(c,'M21-96H41V-104H21Z','#fff2de');smoke(c,31,-108,t);path(c,'M-42 0V-46H42V0Z','#e0a060');path(c,'M-42-15H42M-42-31H42',0,2.8,'#a8643c');path(c,'M-24 0V-20C-24-32-4-32-4-20V0Z','#7d4a35');oval(c,-9,-13,1.8,1.8,'#ffe27a');glass(c,20,-24,10);path(c,'M-60-42C-44-56-26-84-6-94C-2-96 2-96 6-94C26-84 44-56 60-42C58-34 50-34 42-38H-42C-50-34-58-34-60-42Z','#46b3a3');path(c,'M-34-52Q-28-46-22-52M-10-52Q-4-46 2-52M14-52Q20-46 26-52M-20-68Q-14-62-8-68M4-68Q10-62 16-68',0,3,'#2f8a7f')}},
- {l:14,n:'砖屋',d(c,t){path(c,'M22-72V-102H38V-58Z','#e8735f');path(c,'M19-102H41V-110H19Z','#fff2de');smoke(c,30,-114,t);path(c,'M-44 0V-50H44V0Z','#f08a72');path(c,'M-40-12H-30M-20-24H-12M26-10H38M30-40H40M-38-38H-28M2-8H10',0,3,'#c95f4d');path(c,'M-14 0V-24C-14-36 14-36 14-24V0Z','#5a6fd6');oval(c,8,-15,1.8,1.8,'#ffe27a');glass(c,-28,-26,8);glass(c,28,-26,8);path(c,'M-62-46C-46-60-28-90-6-98C-2-100 2-100 6-98C28-90 46-60 62-46C58-38 50-40 44-42H-44C-50-40-58-38-62-46Z','#5a6fd6');heart(c,0,-66,.72,'#ffe27a',3.4)}},
- {l:22,n:'城堡',d(c,t){for(const s of[-1,1]){path(c,`M${s*40-15} 0V-64H${s*40+15}V0Z`,'#fdf3ff');at(c,s*40,-64,0,1,c=>{path(c,'M-21 2C-14-12-6-32 0-42C6-32 14-12 21 2Z','#ff8fa6');path(c,'M0-42V-56L12-50L0-45','#ffe27a')});glass(c,s*40,-42,6)}path(c,'M-28 0V-58H-18V-66H-7V-58H7V-66H18V-58H28V0Z','#fdf3ff');path(c,'M-12 0V-20C-12-34 12-34 12-20V0Z','#8a5a72');heart(c,0,-44,.6,'#ff8fa6',3.4)}}];
-
-// ── 怪：都是拖住人的东西 ───────────────────────────────────────
-const FOE=[
- {n:'咕咕鸽',col:'#a9bce6',say:['咕咕，明天再做嘛。','咕，我先鸽一下。','说好了的，咕咕咕。'],
-  d(c,m,t,[col,neck,belly,wing,tail]=['#a9bce6','#7fd0b0','#e6edff','#8ea4dc','#7f93c9']){for(const s of[-1,1])path(c,`M${s*17} 0L${s*17-10} 3M${s*17} 0V6M${s*17} 0L${s*17+10} 3M${s*17} 0V-10`,0,5.4,'#ff8f6a');if(tail)path(c,'M44-34C64-40 76-28 80-16C64-10 50-12 40-18Z',tail);
-   path(c,'M0-134C36-134 50-110 49-88C62-74 68-54 62-34C54-10 28-4 0-4C-28-4-54-10-62-34C-68-54-62-74-49-88C-50-110-36-134 0-134Z',col);path(c,'M-50-87C-26-70 26-70 50-87C54-82 58-76 60-69C30-50-30-50-60-69C-58-76-54-82-50-87Z',neck);
-   oval(c,0,-27,33,19,belly);for(const s of[-1,1])at(c,s*58,-42,s*(-.22+Math.sin(t*3)*.05),1,c=>path(c,'M-7-20C-17 0-13 22-1 29C11 22 16 0 7-20Z',wing));
-   face(c,0,-108,{g:21,e:1.45,mood:m,mouth:0});path(c,'M-11-98C-6-104 6-104 11-98C7-86 3-81 0-81C-3-81-7-86-11-98Z','#ffb25c');path(c,'M-7-133C-7-144 3-146 6-140M3-134C5-141 12-141 13-136',0,4)}},
- {n:'摸鱼怪',col:'#6cbcf2',say:['先摸一会儿鱼。','再刷一条就走。','摸一下，就一下。'],
-  d(c,m,t,[col,fin,belly,scale,spots]=['#6cbcf2','#ffcf3f','#e3f4ff','#3f93cf']){at(c,58,-60,Math.sin(t*4)*.12,1,c=>path(c,'M-6-10C10-22 24-40 38-38C44-28 34-12 30 0C34 12 44 28 38 38C24 40 10 22-6 10Z',fin));for(const s of[-1,1])oval(c,s*17-6,-4,13,7,fin,3.4);path(c,'M-24-100C-18-122 10-130 26-122C22-114 24-106 28-98Z',fin);
-   path(c,'M-4-108C40-108 66-84 66-58C66-30 38-8-4-8C-46-8-68-30-68-56C-68-84-46-108-4-108Z',col);path(c,'M-62-34C-40-18 30-14 58-38C48-18 24-8-4-8C-32-8-52-18-62-34Z',belly,0);if(spots)path(c,'M-14-107C14-110 40-98 48-84C36-72 8-76-4-86C-12-92-20-100-14-107ZM36-60C48-66 63-62 65-52C62-38 46-32 34-38C24-46 26-54 36-60Z',spots,0);path(c,'M-4-108C40-108 66-84 66-58C66-30 38-8-4-8C-46-8-68-30-68-56C-68-84-46-108-4-108Z');
-   path(c,'M22-84Q30-76 22-68M36-74Q44-66 36-58M22-58Q30-50 22-42',0,3.4,scale);at(c,20,-34,.5+Math.sin(t*4)*.15,1,c=>path(c,'M-6-8C8-14 24-4 26 6C14 12-2 10-8 4Z',fin));
-   face(c,-24,-66,{g:20,e:1.4,mood:m,mouth:0});oval(c,-27,-43,12,7,'#ff8f8f',3.4);path(c,'M-36-43H-18',0,2.8)}},
- {n:'赖床云',col:'#c9c2f2',say:['再睡五分钟。','被子不让我走。','呼……呼……'],
-  d(c,m,t,col){path(c,'M-46-14C-66-14-70-44-50-50C-54-78-24-92-8-76C4-98 42-92 42-66C64-68 72-30 48-16C44-4 20-2 12-8C2 0-18 0-24-8C-32-2-44-4-46-14Z',col||'#dcd6fb');oval(c,-24,-66,10,7,'#fff',0,-.5);face(c,0,-42,{g:19,e:1.3,mood:m});if(!col)at(c,28,-82,.3,1,c=>{path(c,'M-24 6C-20-14 4-26 30-14C22-10 20 0 22 8C8 2-10 2-24 6Z','#7f8ff0');oval(c,31,-13,7,7,'#ffe27a',3)})}},
- {n:'拖延菇',col:'#ff7a70',say:['不急，还早呢。','等状态来了再说。','先把桌子擦一下。'],
-  d(c,m,t){for(const s of[-1,1])oval(c,s*14,-3,10,6,'#f3d9b8',3.4);path(c,'M-32-6C-40-24-34-46-30-58H30C34-46 40-24 32-6C18 0-18 0-32-6Z','#fff2de');path(c,'M-64-50C-68-96-36-122 0-122C36-122 68-96 64-50C40-38-40-38-64-50Z','#ff7a70');oval(c,-32,-84,12,14,'#fff',0,.4);oval(c,8,-102,14,10,'#fff');oval(c,40,-76,10,13,'#fff',0,-.4);path(c,'M-64-50C-68-96-36-122 0-122C36-122 68-96 64-50C40-38-40-38-64-50Z');face(c,0,-28,{g:15,e:1.1,mood:m})}}];
-function sprout(c){path(c,'M0 1C-1-5 0-8 0-12',0,4.6);path(c,'M0-11C-13-9-17-17-16-23C-6-24 0-20 0-11Z','#8fd65c');path(c,'M0-11C0-21 7-26 17-24C17-14 11-9 0-11Z','#a7e36f')}
+// ── 每个月一片地方：天空上下两个颜色，飘的是什么 ──────────────────────────────
+const LAND=[['雪原','#7db6f2','#dff0ff','snow'],['花灯镇','#463a8c','#ff9f8a','lamp'],['竹林','#8fdcc8','#f0fbd8','leaf','#9fd47a'],['花田','#8ed0ff','#ffe9f2','petal','#ffb3cb'],['云海','#8fa8f2','#ffe8d6','mist'],['荷塘','#6fc6ee','#e2fbef','petal','#ffc2dc'],['海边','#3fa9f2','#d6f6ff','bubble'],['高山牧场','#5fb4f5','#e6f7ff','petal','#ffffff'],['果园','#79c4f2','#fff3cf','leaf','#a9cf62'],['稻田','#6fb8ee','#ffe6b8','leaf','#ffd76a'],['枫林','#8fb8ea','#ffdcb8','leaf','#ff8a4f'],['星夜谷','#232456','#7a62b8','lamp']].map(([n,a,b,fx,col])=>({n,a,b,fx,col}));
+const isNight=(d=new Date)=>d.getHours()<6||d.getHours()>=19,DARK=[1,11],seasonOf=(d=new Date)=>Math.floor(((d.getMonth()+10)%12)/3); // 0 春 1 夏 2 秋 3 冬
+// 一片地方的小图，当横幅用：天、远景、近景叠起来
+const landCss=i=>`background:url(${src(`land${i+1}near`)}) 30% 100%/auto 168% repeat-x,url(${src(`land${i+1}far`)}) 20% 60%/auto 120% repeat-x,linear-gradient(${LAND[i].a},${LAND[i].b} 70%)`;
