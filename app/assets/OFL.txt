@@ -1,9 +1,11 @@
-Fusion Pixel Font
-https://github.com/TakWolf/fusion-pixel-font
+Resource Han Rounded CN (资源圆体) 0.990
+https://github.com/CyanoHao/Resource-Han-Rounded
 
-Copyright (c) 2022, TakWolf (https://takwolf.com).
+Copyright (c) 2018-2019 Cyano Hao.
+Portions Copyright (c) 2014, 2015, 2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
 
-px.woff2 and px2.woff2 are subsets of this font, in WOFF2 format.
+The ym*.woff2 (Medium) and yh*.woff2 (Heavy) files here are subsets of this font in WOFF2 format,
+made by tools/font.py.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

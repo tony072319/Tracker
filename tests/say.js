@@ -1,5 +1,5 @@
 // 「说一句」听不听得懂。今天当成 2027-01-06 周三。每句后面是该拆出来的卡，| 隔开的都算对
-// 写法：todo 内容 几天后，done 内容 几天前，check 习惯 几天前，add 目标 多少，mood 内容 心情(0 到 4)，habit 内容，goal 内容
+// 写法：todo 内容 几天后 几点 多久一次（后两样有才写），done 内容 几天前，check 习惯 几天前，add 目标 多少，mood 内容 心情(0 到 4)，habit 内容 次数，goal 内容
 const { run } = require('./lib')
 const db = {
   'me/main': { start: '2027-01-01', lv: 1, seen: 0 },
@@ -32,7 +32,28 @@ const LINES = `
 买五号电池 → todo 买五号电池 0
 和朋友约了周六吃饭 → todo 和朋友约了周六吃饭 3
 会议改到明天 → todo 会议改到明天 1
-每天喝八杯水 → habit 喝八杯水
+每天喝八杯水 → habit 喝水 8杯
+一周跑步三次 → habit 跑步 一周 3 次
+每周健身两次 → habit 健身 一周 2 次
+每天晚上十点睡觉 → habit 晚上十点睡觉
+每周一交周报 → todo 交周报 5 每周一
+每周二四六倒垃圾 → todo 倒垃圾 1 每周二、四、六
+每周一到周五早上七点半背单词 → todo 背单词 0 07:30 工作日
+每个周末去爬山 → todo 去爬山 3 每周六、日|todo 爬山 3 每周六、日
+每月十五号还信用卡 → todo 还信用卡 9 每月 15 号
+每个月5号交房租 → todo 交房租 30 每月 5 号
+晚上八点半给妈妈打电话 → todo 给妈妈打电话 0 20:30
+三点开会 → todo 开会 0 15:00
+15:30接孩子 → todo 接孩子 0 15:30
+周五上午十点一刻看牙医 → todo 看牙医 2 10:15
+中午十二点吃饭 → todo 吃饭 0 12:00
+下午一点面试 → todo 面试 0 13:00
+明天八点前交报告 → todo 交报告 1 08:00
+晚上还书 → todo 晚上还书 0|todo 还书 0
+早点出门 → todo 早点出门 0
+买一点水果 → todo 买一点水果 0
+有三点要改 → todo 有三点要改 0
+今天早上八点跑了步 → done 早上八点跑了步 0
 想养成早起的习惯 → habit 早起
 想坚持每天写日记 → habit 写日记
 今年想学会游泳 → goal 学会游泳
@@ -53,12 +74,12 @@ const LINES = `
 买了一件舒服的衣服 → done 买了一件舒服的衣服 0
 上周五去了医院 → done 去了医院 -5
 前天洗了车 → done 洗了车 -2
-帮我加一个明天下午三点开会 → todo 下午三点开会 1
+帮我加一个明天下午三点开会 → todo 开会 1 15:00
 提醒我明天买牛奶 → todo 买牛奶 1
 跑步、看书 → todo 跑步 0 / check 看书 0
 买牛奶、鸡蛋 → todo 买牛奶、鸡蛋 0
 大后天交房租 → todo 交房租 3
-明早七点起床 → todo 早上七点起床 1
+明早七点起床 → todo 起床 1 07:00
 给妈妈打电话还有交水费 → todo 给妈妈打电话 0 / todo 交水费 0
 要把客厅收拾一下 → todo 把客厅收拾一下 0
 复习日语 → todo 复习日语 0
@@ -74,6 +95,6 @@ const LINES = `
 `.trim().split('\n').map(l => l.split(' → '))
 
 run([['句子', { clock: '2027-01-06T10:00:00', db }, async ({ p, ok }) => {
-  const got = await p.evaluate(list => list.map(t => parse(t).map(o => [o.kind, ...({ add: () => [o.g, o.n], check: () => [o.h, gap(key(), o.d)], mood: () => [o.t, o.m], habit: () => [o.t], goal: () => [o.t] }[o.kind] || (() => [o.t, gap(key(), o.d)]))()].join(' ').replace(' -0', ' 0'))), LINES.map(l => l[0]))
+  const got = await p.evaluate(list => list.map(t => parse(t).map(o => [o.kind, ...({ add: () => [o.g, o.n], check: () => [o.h, gap(key(), o.d)], mood: () => [o.t, o.m], habit: () => [o.t, o.n ? o.n + o.u : '', o.x ? `一周 ${o.x} 次` : ''], goal: () => [o.t] }[o.kind] || (() => [o.t, gap(key(), o.d), o.tm || '', o.e ? howOften({ e: o.e, w: o.w, d: o.md }) : '']))()].filter(x => x !== '').join(' '))), LINES.map(l => l[0]))
   LINES.forEach(([t, want], i) => { const w = want === '什么也没有' ? [] : want.split(' / '), g = got[i]; ok(t, g.length === w.length && w.every((x, j) => x.split('|').includes(g[j])) ? want : g.join(' / ') || '什么也没有', want) })
 }]])

@@ -1,50 +1,61 @@
 'use strict';
-// 小零件：声音、飘字、弹窗、底部提示、表单。
+// 小零件：图标、声音、飘字、底部提示、弹窗、表单里的格子，还有把新画面合进旧画面的 morph。
 
-const fill=(el,html)=>{el.innerHTML=html};
-// 小符号，一格一格画的，颜色跟着字走
-const px=(w,h,d,c='')=>`<svg class="px ${c}" viewBox="0 0 ${w} ${h}" style="--w:${w};--t:${h}" aria-hidden="true"><path d="${d}"/></svg>`;
-const TICK=px(14,10,'M0 4h3v1h1v1h1v1h1V6h1V5h1V4h1V3h1V2h1V1h1V0h2v3h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H4V9H3V8H2V7H1V6H0z'),CROSS=px(9,9,'M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z'),PLUS=px(10,10,'M4 0h2v4h4v2H6v4H4V6H0V4h4z'),DOTS=px(11,3,'M0 0h3v3H0zM4 0h3v3H4zM8 0h3v3H8z');
-const CHEV='M4 0h2v2H5v1H4v1H3v1H2v1h1v1h1v1h1v1h1v2H4v-1H3V9H2V8H1V7H0V4h1V3h1V2h1V1h1z',LEFT=px(6,11,CHEV),RIGHT=px(6,11,CHEV,'r'),DOWN=px(6,11,CHEV,'d'),STAR=px(7,7,'M3 0h1v2h3v1H6v1H5v1h1v2H4V6H3v1H1V5h1V4H1V3H0V2h3z'),HEART='M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z';
+// ── 图标。ic：彩色的小图；gl：按钮上的小符号，颜色跟着字走 ─────────────────────
+const ROWS=Math.ceil(ICONS.length/8);
+const ic=(n,s=24,c='')=>{const i=Math.max(0,ICONS.indexOf(n));return`<i class="ic ${c}" style="--s:${s}px;background-position:${i%8/7*100}% ${(i>>3)/(ROWS-1)*100}%" aria-hidden="true"></i>`};
+const gl=(n,s=20,c='')=>`<svg class="gl ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[n]}"/></svg>`;
+const MOOD=['很糟','低落','还行','开心','超棒'],face=(m,s=28)=>`<i class="face" style="--s:${s}px;background-position:${m*25}% 0" aria-hidden="true"></i>`;
+const tag=(c,t=CAT[c].n)=>`<i class="tag c${c}">${t}</i>`,bar=(p,cls='')=>`<span class="bar ${cls}"><i style="width:${(clamp(p)*100).toFixed(1)}%"></i></span>`;
+const btn=(act,label,cls='plain')=>`<button type="button" class="${cls}" data-do="${act}">${label}</button>`;
+// 习惯的图标：自己挑过就用挑的，没有就按名字猜
+const GUESS=[[/水|茶/,'potion'],[/跑|运动|健身|走|操|球|骑|游/,'boots'],[/书|读|课/,'c1'],[/睡|起床|早起/,'lamp'],[/记账|存|钱/,'c4'],[/吃|饭|早餐|水果|菜/,'bread'],[/手机|游戏|刷/,'watch'],[/写|日记|背|单词|学/,'feather'],[/家|妈|爸|爱/,'heart']];
+const habitIc=h=>h.ic||GUESS.find(([r])=>r.test(h.t))?.[1]||'c'+(h.c??3);
 
-// ── 声音，全是现合成的 ──────────────────────────────────────────
-let AC=null,mute=mem.get('dagui.mute')=='1',NB=null;
-const aud=()=>{if(mute)return null;try{AC??=new AudioContext;if(AC.state=='suspended')AC.resume();return AC}catch{return null}};
-const beep=(seq,type='triangle',vol=.09)=>{const A=aud();if(!A)return;const t0=A.currentTime;for(const[f,at,d,to]of seq){const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t0+at);if(to)o.frequency.exponentialRampToValueAtTime(to,t0+at+d);v.gain.setValueAtTime(vol,t0+at);v.gain.exponentialRampToValueAtTime(.0001,t0+at+d);o.connect(v).connect(A.destination);o.start(t0+at);o.stop(t0+at+d)}};
-// 一阵风声、一下闷响：白噪声过一个会滑动的滤波
-const hiss=(at,d,f,to,vol=.16,q=1.2)=>{const A=aud();if(!A)return;if(!NB){NB=A.createBuffer(1,A.sampleRate*.5,A.sampleRate);const a=NB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const t=A.currentTime+at,s=A.createBufferSource(),b=A.createBiquadFilter(),v=A.createGain();s.buffer=NB;s.loop=true;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+d);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b).connect(v).connect(A.destination);s.start(t);s.stop(t+d)};
-const SND={tap:()=>beep([[520,0,.06]]),pop:()=>beep([[300,0,.13,880],[1040,.11,.12]]),
- cast:c=>{hiss(.16,.22,[500,1400,300,700,2200,900][c],[2600,4200,900,1800,5200,2600][c],.13);beep([[[330,440,196,294,660,523][c],0,.2,[660,988,392,587,1319,1047][c]]],'triangle',.06)},
- hit:k=>{hiss(0,k>1?.24:.12,k>1?1500:1100,120,k>1?.5:k?.36:.2,.7);beep([[k>1?150:210,0,k>1?.3:.15,46]],'sine',k>1?.34:k?.24:.12);if(k>1)beep([[1568,.02,.1],[2093,.07,.2]],'triangle',.06)},
- ding:()=>beep([[1319+Math.random()*120,0,.05],[1760,.045,.13]],'triangle',.045),up:()=>beep([[523,0,.12],[659,.1,.12],[784,.2,.12],[1047,.3,.4]]),open:()=>beep([[392,0,.1],[523,.09,.1],[784,.18,.1],[1175,.27,.45]]),
- shake:()=>{for(let i=0;i<5;i++)hiss(i*.11,.06,900,500,.16,2)},forge:()=>{beep([[1900,0,.18,1700],[2850,0,.12]],'triangle',.07);hiss(0,.07,4200,2400,.2);beep([[784,.14,.1],[1175,.22,.26]])},
- win:()=>beep([[523,0,.13],[523,.14,.07],[523,.22,.07],[698,.3,.16],[784,.46,.16],[1047,.62,.55],[659,.62,.55],[1319,.64,.5]],'triangle',.075),ult:()=>{beep([[110,0,.9,520]],'sawtooth',.05);hiss(0,.9,300,3600,.22);beep([[784,.9,.1],[1175,.95,.3]])}};
+// ── 声音，很轻的几下，能关 ───────────────────────────────────────
+let AC=null,mute=mem.get('dagui.mute')=='1';
+const beep=(seq,type='triangle',vol=.07)=>{if(mute)return;try{AC??=new AudioContext;if(AC.state=='suspended')AC.resume()}catch{return}const t0=AC.currentTime;for(const[f,at,d,to]of seq){const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0+at);if(to)o.frequency.exponentialRampToValueAtTime(to,t0+at+d);v.gain.setValueAtTime(vol,t0+at);v.gain.exponentialRampToValueAtTime(.0001,t0+at+d);o.connect(v).connect(AC.destination);o.start(t0+at);o.stop(t0+at+d)}};
+const SND={tap:()=>beep([[520,0,.05]],'triangle',.05),done:()=>beep([[659,0,.08],[988,.07,.16]]),hit:()=>beep([[190,0,.12,60]],'sine',.2),win:()=>beep([[523,0,.12],[659,.1,.12],[784,.2,.12],[1047,.3,.4]])};
 
-const layer=()=>[talk,pop].find(d=>d.open)||document.body; // 弹窗开着的时候，飘字画在弹窗里才看得见
-function floatText(x,y,text,cls=''){const e=document.createElement('b');e.className='float '+cls;e.textContent=text;const w=16+[...text].length*11;e.style.left=clamp(x,w,innerWidth-w)+'px';e.style.top=y+'px';e.setAttribute('aria-hidden','true');layer().append(e);const at=(d,o,t)=>({transform:`translate(-50%,${d}px)`,opacity:o,offset:t});e.animate(calm?[{opacity:1},{opacity:0}]:[at(0,1,0),at(-30,1,.16),at(-26,1,.24),at(-30,1,.8),at(-38,0,1)],{duration:1200}).onfinish=()=>e.remove()}
-const floatAt=(el,text,cls)=>{const r=el?.getBoundingClientRect?.();if(r?.width)floatText(r.left+r.width/2,r.top+4,text,cls)};
-function fly(from,x,y,html){if(calm||!from?.width)return Promise.resolve();const e=document.createElement('div');e.className='fly';fill(e,html);layer().append(e);const x0=from.left+from.width/2,y0=from.top+from.height/2,to=(X,Y)=>`translate(${X}px,${Y}px) translate(-50%,-50%)`;
- return e.animate([{transform:to(x0,y0),easing:'ease-in'},{transform:to((x0*2+x)/3,(y0*2+y)/3-16),offset:.45,easing:'ease-in'},{transform:to(x,y)}],{duration:430+Math.random()*120}).finished.then(()=>e.remove(),()=>e.remove())}
+// ── 飘上去的小字 ─────────────────────────────────────────────
+const pop=$('#pop'),talk=$('#talk'),layer=()=>[talk,pop].find(d=>d.open)||document.body; // 弹窗开着的时候，画在弹窗里才看得见
+function floatAt(el,text){const r=el?.getBoundingClientRect?.();if(!r?.width)return;const e=document.createElement('b');e.className='float';e.textContent=text;e.style.left=clamp(r.left+r.width/2,30,innerWidth-40)+'px';e.style.top=r.top+4+'px';e.setAttribute('aria-hidden','true');layer().append(e);
+ const at=(d,o,t)=>({transform:`translate(-50%,${d}px)`,opacity:o,offset:t});e.animate(calm?[{opacity:1},{opacity:0}]:[at(0,0,0),at(-20,1,.2),at(-26,1,.75),at(-34,0,1)],{duration:1000}).onfinish=()=>e.remove()}
 
 // ── 底部提示，能带一个撤回 ───────────────────────────────────────
 const toast=$('#toast');let toastT=0;
 function note(text,undo){toast.innerHTML=`<span>${esc(text)}</span>${undo?'<button type="button">撤回</button>':''}`;toast.classList.add('on');layer().append(toast);if(undo)toast.querySelector('button').onclick=()=>{toast.classList.remove('on');SND.tap();undo()};clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),undo?6000:2800)}
 
-// ── 弹窗。must：得做完才能关；关掉以后看看有没有该升的级 ─────────────────────
-const pop=$('#pop'),talk=$('#talk');let onForm=null;
-function openPop(html,cls='',submit=null){onForm=submit;delete pop.dataset.live;pop.className=cls;fill(pop,html);if(!pop.open)pop.showModal();pop.scrollTop=0;pop.onclick=null}
-const closePop=()=>{pop.classList.remove('must');pop.close()},soon=[],thenPop=fn=>pop.open||talk.open?soon.push(fn):fn(); // 几个小窗赶在一起，一个一个来
+// ── 弹窗。onShut：关掉的时候做什么（改一件事，关掉就算存） ──────────────────────
+let onShut=null;
+function openPop(html,cls='',shut=null){const f=onShut;onShut=null;f?.();pop.className=cls;pop.innerHTML=html;onShut=shut;if(!pop.open)pop.showModal();pop.focus({preventScroll:true});pop.scrollTop=0}
+const closePop=()=>{if(!pop.open)return;const f=onShut;onShut=null;pop.close();f?.()},dropPop=()=>{onShut=null;closePop()}; // dropPop：不存了，直接关
+const form=()=>pop.querySelector('form'),vals=()=>{const f=form();return f?{...Object.fromEntries(new FormData(f)),w:new FormData(f).getAll('w').sort().join('')}:{}};
 pop.addEventListener('mousedown',e=>pop._down=e.target);
-pop.addEventListener('click',e=>{if(e.target===pop&&pop._down===pop&&!pop.classList.contains('must')&&!pop.querySelector('form')||e.target.closest('.x')){SND.tap();closePop()}});
-pop.addEventListener('cancel',e=>{if(pop.classList.contains('must'))e.preventDefault()});
-pop.addEventListener('close',()=>{if(toast.parentNode==pop)document.body.append(toast);if(pop.classList.contains('must'))pop.showModal();else if(soon.length)setTimeout(()=>soon.shift()?.(),250);else levelUp(300)});
-pop.addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));onForm?.(f,e.target)});
-const head=(t,cls='')=>`<div class="dh"><h2 class="${cls}">${t}</h2><button type="button" class="x" aria-label="关掉">${CROSS}</button></div>`; // cls 写 u：你自己写的字，用平常的字体
-// 表单里的一排选项、一个格子
-const chips=(name,list,on,cls='')=>`<div class="chips ${cls}" role="radiogroup">${list.map(([v,html,cls=''])=>`<label class="${cls}"><input type="radio" name="${name}" value="${esc(v)}" ${String(v)==String(on)?'checked':''}><span>${html}</span></label>`).join('')}</div>`;
-const field=(label,html,cls='')=>`<div class="fd ${cls}"><b>${label}</b>${html.replace(/<(input|textarea|select)(?![^>]*(?:aria-label|type="(?:radio|checkbox)"))/g,`<$1 aria-label="${label.replace(/<[^>]*>/g,'')}"`)}</div>`;
-const catChips=on=>chips('c',CAT.map((c,i)=>[i,pic('tool:'+i,30)+c.n,'c'+i]),on),sizeChips=on=>chips('s',SIZE.map((s,i)=>[i,`<b>${s.n}</b><small>+${s.x} 经验</small>`]),on,'tall');
-const bar=(p,cls='')=>`<span class="bar ${cls}"><i style="width:${(clamp(p)*100).toFixed(1)}%"></i></span>`;
-const hearts=(left,max)=>max>10?bar(left/max,'hp'):`<span class="hearts" role="img" aria-label="还剩 ${left} 颗心，一共 ${max} 颗">${Array.from({length:max},(_,i)=>px(9,8,HEART,i<left?'':'gone')).join('')}</span>`;
-const hpBar=(id,g)=>g.kind=='step'&&!G(id).empty?hearts(G(id).left,G(id).max):bar(hp(id),'hp');
-const starRow=(n,all)=>`<i class="st">${[0,1,2].map(i=>i<n?STAR:all?STAR.replace('px ','px dim'):'').join('')}</i>`; // 小星星。all：没拿到的也画出来，暗着
+pop.addEventListener('click',e=>{if(e.target===pop&&pop._down===pop||e.target.closest('.x')){SND.tap();closePop()}});
+pop.addEventListener('close',()=>{if(pop.open)return;if(toast.parentNode==pop)document.body.append(toast);const f=onShut;onShut=null;f?.();levelUp(300)}); // 按返回键关的也要存
+pop.addEventListener('submit',e=>{e.preventDefault();form()?._ok?.()||closePop()});
+const head=(t,cls='')=>`<div class="dh"><h2 class="${cls}">${t}</h2><button type="button" class="x" aria-label="关掉">${gl('x',24)}</button></div>`; // cls 写 u：你自己写的字
+
+// ── 表单里的格子 ─────────────────────────────────────────────
+const input=(name,v,more='')=>`<input name="${name}" value="${esc(v)}" autocomplete="off" ${more}>`;
+const field=(label,html,cls='')=>`<div class="fd ${cls}"><b>${label}</b><div>${html.replace(/<(input|textarea|select)(?![^>]*(?:aria-label|type="(?:radio|checkbox)"))/g,`<$1 aria-label="${label}"`)}</div></div>`;
+const chips=(name,list,on,cls='')=>`<div class="chips ${cls}" role="radiogroup">${list.map(([v,html,c=''])=>`<label class="${c}"><input type="radio" name="${name}" value="${esc(v)}" ${String(v)==String(on)?'checked':''}><span>${html}</span></label>`).join('')}</div>`;
+const catChips=on=>chips('c',CAT.map((c,i)=>[i,ic('c'+i,22)+c.n,'c'+i]),on),sizeChips=on=>chips('s',SIZE.map((s,i)=>[i,`${s.n}<small>+${s.x}</small>`]),on);
+const wdChips=on=>`<div class="chips wd">${[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="w" value="${d}" ${String(on??'').includes(d)?'checked':''} aria-label="周${WEEK[d]}"><span>${WEEK[d]}</span></label>`).join('')}</div>`;
+const pickSel=(name,list,on)=>`<select name="${name}">${list.map(([v,t])=>`<option value="${esc(v)}" ${String(v)==String(on)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+
+// ── 把新画面合进旧画面：一样的留着，不一样的才换。这样正在打的字、滚到的地方、动到一半的动画都不会断 ────────
+const alike=(a,b)=>a.nodeName==b.nodeName&&(a.nodeType!=1||(a.dataset.k||'')==(b.dataset.k||''));
+function morph(a,b){
+ if(a.nodeType!=1){if(a.nodeValue!=b.nodeValue)a.nodeValue=b.nodeValue;return}
+ if(a.dataset.keep!=null&&b.dataset.keep!=null)return;
+ for(const{name}of[...a.attributes])if(!b.hasAttribute(name))a.removeAttribute(name);
+ for(const{name,value}of b.attributes)if(a.getAttribute(name)!=value)a.setAttribute(name,value);
+ if(/^(INPUT|TEXTAREA)$/.test(a.nodeName)){if(a!==document.activeElement&&a.value!=b.value)a.value=b.value;return}
+ let x=a.firstChild;
+ for(const n of[...b.childNodes]){
+  if(x&&alike(x,n)){const y=x.nextSibling;morph(x,n);x=y;continue}
+  const y=n.dataset?.k?[...a.children].find(m=>alike(m,n)):null;if(y){a.insertBefore(y,x);morph(y,n)}else a.insertBefore(n,x)}
+ while(x){const y=x.nextSibling;x.remove();x=y}}
+const put_=(el,html)=>{const t=el.cloneNode(false);t.innerHTML=html;morph(el,t)};

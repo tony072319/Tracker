@@ -1,91 +1,91 @@
 'use strict';
-// 小窗：一只小怪、这个月的魔王、伙伴、习惯、目标、一步、奖励、房子、羁绊、设置、开始自己的。
+// 弹出来的小窗：一件事、一个习惯、一个目标、一步、一个奖励、换角色、开始自己的、抄一份走。改东西的小窗，关掉就算存。
 
-const input=(name,v,more='')=>`<input name="${name}" value="${esc(v)}" autocomplete="off" ${more}>`;
-const foot=(ok,bad='')=>`<div class="two">${bad}<button class="big">${ok}</button></div>`;
-const dayIn=(name,v,more='')=>`<input type="date" name="${name}" value="${v||''}" ${more}>`;
+const foot=(ok,more='')=>`<div class="two">${more}<button class="big">${ok}</button></div>`,del=(act,t='删掉')=>btn(act,t,'plain red');
+const when=(e,w,d)=>e=='w'?{w}:e=='m'?{d}:{};
+const changedBy=(old,patch)=>!same(merge(old||{},patch),old||{}); // 真的改了才存
 
 // ── 一件事 ────────────────────────────────────────────────
-function linkSel(g,p){const on=g?g+(p?'/'+p:''):'',F=fighting();if(!F.length)return'';
- return field('为了哪个目标',`<select name="g"><option value="">哪个都不为</option>${F.map(([id,o])=>`<optgroup label="${esc(o.t)}"><option value="${id}" ${on==id?'selected':''}>为了「${esc(o.t)}」</option>${stepsOf(o).filter(([,s])=>!s.d).map(([s,x])=>`<option value="${id}/${s}" ${on==id+'/'+s?'selected':''}>做完算走一步：${esc(x.t)}</option>`).join('')}</optgroup>`).join('')}</select>`)}
-function taskPop(k,n){const q=dayOf(k).k?.[n];if(!q?.t)return;
- openPop(`${head('改一改')}<form>${field('做什么',input('t',q.t,'required maxlength="80"'))}${field('哪一类',catChips(q.c))}${field('多大的事',sizeChips(q.s))}${field('哪天做',dayIn('d',k,'required'))}${linkSel(q.g,q.p)}${foot('改好了',btn(`drop:${k}:${n}`,'删掉'))}</form>`,'form',f=>{
-  const[g,p]=(f.g||'').split('/'),o={t:f.t.trim()||q.t,c:+f.c,s:+f.s,g:g||null,p:p||null},d=isDay(f.d)?f.d:k;
-  if(d==k)putDay(k,{k:{[n]:o}});else{away(k,n);addTask(d,{...q,...o,b:q.b||(d>k&&d<=key()?k:null)})}
-  closePop();changed();if(d!=k)note(`挪到${near(d)||md(d)}了。`)})}
-// 点场上的小怪：看它是哪件事，做完了就在这儿按
-function mobPop(n,k){const q=dayOf(k).k?.[n];if(!q?.t||q.a)return;const s=q.s||0,a=ageOf(q,k),g=goalOf(q.g),w=T.atk*SIZE[s].d*skill(q.c)*(s==2?1+tie(1)/100:1)*combo();
- openPop(`${head(mobName(q.c,s))}<div class="arena low" style="${landCss(+key().slice(5,7)-1)}">${pic(`mob:${q.c??3}:${s}`,72)}</div><p class="ask0">${esc(q.t)}</p>${g?.t?`<p class="soft">为了「${esc(g.t)}」</p>`:''}<dl class="tally"><div><dt>${CAT[q.c].n}，${SIZE[s].n}</dt><dd>${prize(q,k)}</dd></div><div><dt>「${CAT[q.c].k}」大概打</dt><dd>${num(w)}</dd></div>${a?`<div><dt>拖了 ${a} 天，长大了一点</dt><dd>${pic('ic:gem',22)}+${Math.min(3,a)}</dd></div>`:''}</dl><div class="two">${btn(`task:${k}:${n}`,'改')}${btn(`beatmob:${k}:${n}`,'做完了','big go')}</div>`)}
+const stepLi=(s,x)=>`<li data-s="${s}"><button type="button" class="ck" data-do="stick" aria-pressed="${!!x.d}" aria-label="这一步做完了">${gl('check',18)}</button><input value="${esc(x.t)}" maxlength="60" aria-label="步骤" autocomplete="off"><button type="button" class="ib sm" data-do="srm" aria-label="去掉这一步">${gl('x',20)}</button></li>`;
+function goalSel(g,p){const L=[['','不算']],on=g?g+(p?'/'+p:''):'';for(const[n,o]of going()){L.push([n,o.t]);for(const[s,x]of stepsOf(o))if(!x.d||n==g&&s==p)L.push([n+'/'+s,'　'+x.t])}if(on&&!L.some(([v])=>v==on)&&goalOf(g)?.t)L.push([on,goalOf(g).t]);return pickSel('g',L,on)}
+function taskPop(k,n,pre={}){
+ const q=n?taskOf(k,n):{s:0,...pre};if(!q)return;const R=q.r?ruleOf(n):null,dow=String(dateOf(k).getDay()),e=R?R.e:'';
+ openPop(`${head(n?'这件事':'加一件事')}<form ${n?'':'data-new="1"'}>
+ ${field('做什么',input('t',q.t,'maxlength="80" placeholder="比如：交报告"'))}
+ <div class="duo">${R?'':field('哪天',input('day',k,'type="date"'))}${field('几点',input('tm',q.tm,'type="time"'))}</div>
+ ${field('重复',chips('e',[...R?[]:[['','不重复']],['d','每天'],['w','每周'],['m','每月']],e)+`<div class="if-w">${wdChips(R?.w||dow)}</div><p class="soft if-m">每月 ${R?.d||+k.slice(8)} 号，那个月没有这天就放在月底。</p>`)}
+ ${field('分类',catChips(q.c))}${field('多大',sizeChips(q.s||0))}
+ ${field('步骤',`<ul class="stp">${stepsOf(q).map(([s,x])=>stepLi(s,x)).join('')}</ul><div class="add"><input name="more" placeholder="加一步" maxlength="60" aria-label="加一步" autocomplete="off" enterkeyhint="done"><button type="button" class="ab" data-do="sadd" aria-label="加上">${gl('plus',22)}</button></div>`)}
+ ${field('备注',`<textarea name="n" rows="2" maxlength="1000" placeholder="地址、电话、要带什么">${esc(q.n||'')}</textarea>`)}
+ ${going().length||q.g?field('算在哪个目标里',goalSel(q.g,q.p)):''}
+ <label class="tick"><input type="checkbox" name="im" ${q.im?'checked':''}><span>${gl('check',18)}</span>重要，排在最前面</label>
+ ${n?R?foot('好了',del(`drop:${k}:${n}`,'这次跳过')+del(`endrule:${k}:${n}`,'以后都不做')):foot('好了',del(`drop:${k}:${n}`)):foot('加上')}</form>`,'form',n?()=>saveTask(k,n,q,R):null);
+ const f=form();if(!n){f._ok=()=>{const v=readTask(k);if(!v.o.t){f.elements.t.focus();note('要做什么？写几个字。');return true}addTask(v.day,{...v.o,steps:v.steps,e:v.e,w:v.w,d:v.d});dropPop();changed();SND.done();note(v.day==view?'加好了。':`放到${near(v.day)||md(v.day)}了。`)};f.elements.t.focus()}}
+function readTask(k){const f=form(),v=vals(),[g,p]=(v.g||'').split('/'),steps={},day=isDay(v.day||'')?v.day:k;
+ f.querySelectorAll('.stp li').forEach((li,i)=>{const t=li.querySelector('input').value.trim();if(t)steps[li.dataset.s]={t,o:i,...li.querySelector('.ck').getAttribute('aria-pressed')=='true'?{d:1}:{}}});if(v.more.trim())steps['s'+id()]={t:v.more.trim(),o:f.querySelectorAll('.stp li').length};
+ const t=v.t.trim();return{day,e:v.e||'',w:v.w||String(dateOf(day).getDay()),d:+day.slice(8),steps,o:{t,n:v.n.trim()||null,tm:v.tm||null,c:+(v.c??catOf(t)),s:+v.s,im:v.im?1:null,g:g||null,p:p||null}}}
+function saveTask(k,n,q,R){
+ const v=readTask(k),o=v.o,gone=Object.fromEntries(live(q.steps).filter(([s])=>!v.steps[s]).map(([s])=>[s,null])),tick=Object.fromEntries(Object.entries(v.steps).filter(([s,x])=>!!x.d!=!!q.steps?.[s]?.d).map(([s,x])=>[s,{d:x.d||null}]));o.t||=q.t;
+ const bare={...Object.fromEntries(Object.entries(v.steps).map(([s,x])=>[s,{t:x.t,o:x.o}])),...gone};
+ if(R){ // 重复的：改规则。改了哪几天做，就从今天起换一份新的，以前的不动
+  if(Object.keys(tick).length)putDay(k,{k:{[n]:{r:1,steps:tick}}});
+  const d=R.d||v.d,moved=v.e!=R.e||v.e=='w'&&v.w!=R.w,cut=k<key()?key():q.a?shift(k,1):k;
+  if(moved&&R.from<cut)put('me/repeats',{[n]:{till:shift(cut,-1)},[id()]:{...filled({...o}),o:R.o,steps:filled(bare),e:v.e,...when(v.e,v.w,d),from:cut}});
+  else{const r={...o,steps:bare,e:v.e,...when(v.e,v.w,d)};if(changedBy(R,r))put('me/repeats',{[n]:r})}
+  changed();return}
+ if(v.e){put('me/repeats',{[n]:{...filled(o),o:q.o||order(),steps:filled(bare),e:v.e,...when(v.e,v.w,v.d),from:v.day}});putDay(k,{k:{[n]:q.a?{r:1,t:o.t}:null}});if(Object.keys(v.steps).length&&!q.a)putDay(v.day,{k:{[n]:{r:1,steps:Object.fromEntries(live(v.steps).map(([s,x])=>[s,{d:x.d||null}]))}}});changed();note('改成重复的了。');return}
+ const was=dayOf(k).k?.[n],x={...o,steps:{...Object.fromEntries(Object.entries(v.steps).map(([s,y])=>[s,{t:y.t,o:y.o,d:y.d||null}])),...gone}};if(was&&changedBy(was,x))putDay(k,{k:{[n]:x}});
+ if(v.day!=k&&was){moveTask(k,n,v.day);note(`挪到${near(v.day)||md(v.day)}了。`)}changed()}
 
-// ── 魔王 ─────────────────────────────────────────────────
-function kingPop(m=monOf(key())){const i=+m.slice(5)-1,q=KING[i],F=fate(m),K=F.K,g=SPOIL[i],on=F.s=='on',by=T.by[m]||[],top=Math.max(1,...by);
- openPop(`${head(`${i+1} 月的魔王`)}<div class="arena" style="${landCss(i)}">${pic('king:'+i,120,F.s=='won'?'dizzy':on?'fight':'ok')}</div><h2>${q.n}${K&&on?` ${K.lv-(K.out?3:0)} 级`:''}</h2><p class="soft">占着${LAND[i].n}。${q.d}。</p>
- ${on?`<div class="kinghp">${bar(K.out?0:K.left/K.max,'hp')}<b>${num(K.out?0:K.left)} / ${num(K.out?K.old:K.max)}</b></div>${K.r?`<p class="soft">这个月已经打倒 ${K.r} 次，它越爬起来越壮。</p>`:''}`:`<p class="fate ${F.s}">${F.t}</p>`}
- ${K?.dmg?field(on?'这个月谁打得多':'那个月谁打得多',`<ul class="by">${[...CAT.map((c,j)=>[c.k,'skill:'+j,by[j],'c'+j]),['大招','ic:ult',by[6],'']].filter(r=>r[2]).sort((a,b)=>b[2]-a[2]).map(([n,p,w,c])=>`<li class="${c}">${pic(p,30)}<span>${n}</span>${bar(w/top)}<b>${num(w)}</b></li>`).join('')}</ul>`):''}
- <div class="card4 r3"><span class="frame">${pic('gear:'+g,48)}</span><span><small>${has(g)?'已经抢到它的武器':'打倒它，拿走它的武器'}</small><b>${g}</b><em>传说，攻击 +${SLOT.hold.base[3]}%</em></span></div><p class="soft">${on?'做完一件事就打它一下。月底没打倒也没关系，它溜走，换下一只来。':''}</p><div class="two">${btn('shut','好','big')}</div>`,'kingp')}
+// ── 一个习惯 ───────────────────────────────────────────────
+const ICN=['boots','potion','c1','feather','lamp','bread','tea','watch','heart','c4','c2','key','sword','helm','gem','dice'];
+function habitPop(n){
+ const h=n?docs['me/habits'][n]:{e:'d',n:1},x=n&&T.habit[n],k=view<key()?view:key(),s=n&&hitOf(n,k);
+ openPop(`${head(n?'这个习惯':'加一个习惯')}<form ${n?'':'data-new="1"'}>
+ ${n?`<div class="hinfo"><p>打了 <b>${x.n}</b> 次，连续 <b>${x.run}</b> ${x.unit}，最长 <b>${x.best}</b> ${x.unit}</p>${h.n>1?`<div class="pm"><span>${near(k)||md(k)}</span>${icon(`hadd:${n}:${k}:-1`,'minus','减一下')}<b>${s.c}/${s.n}</b>${icon(`hadd:${n}:${k}:1`,'plus','加一下')}</div>`:''}<i class="cells five" role="img" aria-label="最近五周">${range(shift(monday(key()),-28),shift(monday(key()),6)).map(d=>`<i class="${x.days.has(d)?'on':d>key()||d<(h.made||'')||!due(h,d)?'off':''}"></i>`).join('')}</i></div>`:''}
+ ${field('叫什么',input('t',h.t,'maxlength="20" placeholder="比如：看书"'))}
+ ${field('多久一次',chips('e',[['d','每天'],['w','每周几'],['n','一周几次']],h.e||'d')+`<div class="if-w">${wdChips(h.w||'12345')}</div><div class="if-n">${chips('x',[1,2,3,4,5,6].map(i=>[i,i+' 次']),h.x||3)}</div>`)}
+ ${field('一天几下算做到',`<div class="n3">${input('n',h.n||1,'inputmode="numeric" maxlength="2" aria-label="一天几下"')}${input('u',h.u,'maxlength="4" placeholder="次、杯、组" aria-label="单位"')}</div>`)}
+ ${field('分类',catChips(h.c))}${field('图标',chips('ic',ICN.map(i=>[i,ic(i,30)]),h.ic||habitIc({t:h.t||'',c:h.c??0}),'icons'))}
+ ${n?foot('好了',btn('unhabit:'+n,'不做了','plain red')):foot('加上')}</form>`,'form',n?()=>{const v=readHabit();v.t||=h.t;if(changedBy(h,v)){put('me/habits',{[n]:v});changed()}}:null);
+ const f=form();if(!n){f._ok=()=>{const{t,c,...o}=readHabit();if(!t){f.elements.t.focus();note('起个名字。');return true}addHabit(t,c,filled(o));dropPop();changed();SND.done();note(`「${t}」加好了。`)};f.elements.t.focus()}}
+function readHabit(){const v=vals(),t=v.t.trim(),c=+(v.c??catOf(t)),i=v.ic;return{t,c,e:v.e=='d'?null:v.e,w:v.e=='w'?v.w||'12345':null,x:v.e=='n'?+v.x:null,n:clamp(Math.round(+v.n)||1,1,99)>1?clamp(Math.round(+v.n),1,99):null,u:v.u.trim()||null,ic:i&&i!=habitIc({t,c})?i:null}}
+function addHit(h,k,by){const s=hitOf(h,k),c=clamp(s.c+by,0,99),was=s.on,on=c>=s.n;putDay(k,{hc:{[h]:c||null},h:{[h]:on?1:null}});changed();const b=pop.querySelector('.pm b');if(b)b.textContent=`${c}/${s.n}`;if(on&&!was)SND.done();else SND.tap()}
 
-// ── 心情和日记 ─────────────────────────────────────────────
-function moodPop(k){const re=pop.open&&pop.dataset.live=='log:'+k,v=re?pop.querySelector('.note')?.value:null;openPop(`${head(k==key()?'今天怎么样':`${near(k)||md(k)}怎么样`)}${moodBox(k)}<div class="two">${btn('shut','写好了','big')}</div>`,'form');pop.dataset.live='log:'+k;if(v!=null)pop.querySelector('.note').value=v}
+// ── 一个目标，和里面的一步 ────────────────────────────────────────
+function goalPop(n){
+ const g=n?goalOf(n):{kind:'step',due:dueDefault()},H=habits(),kind=g.habit?'habit':g.kind||'step';
+ openPop(`${head(n?'改目标':'新目标')}<form ${n?'':'data-new="1"'}>
+ ${field('想做成什么',input('t',g.t,'maxlength="40" placeholder="比如：读完二十本书"'))}
+ ${field('分类',catChips(g.c))}${field('什么时候之前',input('due',g.due,'type="date"'))}
+ ${field('怎么知道走到哪了',chips('kind',[['step','分成几步'],['num','记数字'],...H.length?[['habit','数打卡']]:[]],kind))}
+ ${n?'':`<div class="if-step">${field('先写几步，一行一步',`<textarea name="steps" rows="3" maxlength="600" placeholder="可以先空着，以后再加"></textarea>${btn('splitform','让 Claude 帮我分几步','mini')}`)}</div>`}
+ <div class="if-num">${field('从多少，到多少',`<div class="n3">${input('from',g.habit?0:g.from||0,'inputmode="decimal" aria-label="从多少"')}<span>到</span>${input('to',g.habit?'':g.to,'inputmode="decimal" placeholder="20" aria-label="到多少"')}${input('unit',g.habit?'':g.unit,'maxlength="4" placeholder="本、元" aria-label="单位"')}</div>`)}</div>
+ <div class="if-habit">${field('数哪个习惯，打几次算做到',`<div class="n3">${pickSel('habit',H.map(([i,h])=>[i,h.t]),g.habit)}${input('times',g.habit?g.to:100,'inputmode="numeric" aria-label="几次"')}<span>次</span></div>`)}</div>
+ ${field('做到了，奖励自己什么',input('gift',g.gift,'maxlength="30" placeholder="可以先空着"'))}
+ ${n?foot('好了',(g.off?'':btn('offgoal:'+n,'收起来'))+del('delgoal:'+n)):foot('加上')}</form>`,'form',n?()=>{const v=readGoal(g);v.t||=g.t;if(changedBy(g,v)){put('goals/'+n,v);changed()}}:null);
+ const f=form();if(!n){f._ok=()=>{const v=readGoal({}),steps=(f.elements.steps.value||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,20);if(!v.t){f.elements.t.focus();note('想做成什么？写几个字。');return true}if(v.kind=='num'&&!v.to){f.elements[v.habit?'times':'to'].focus();note('做到多少算完？填一个数。');return true}const i=addGoal({...filled(v),steps});dropPop();SND.done();go('goal',i);changed()};f.elements.t.focus()}}
+const toNum=s=>parseFloat(String(s??'').replace(/[,，\s]/g,''));
+function readGoal(g){const v=vals(),t=v.t.trim(),o={t,c:+(v.c??catOf(t)),due:isDay(v.due||'')?v.due:g.due||null,gift:v.gift.trim()||null};
+ if(v.kind=='habit')return{...o,kind:'num',habit:v.habit,from:0,to:toNum(v.times)||g.to||100,unit:'次'};if(v.kind=='num')return{...o,kind:'num',habit:null,from:toNum(v.from)||0,to:toNum(v.to)||(g.habit?0:g.to)||0,unit:v.unit.trim()};return{...o,kind:'step',habit:null}}
+function stepPop(g,s){const x=goalOf(g).steps[s],t=key(),has=tasksOf(t).some(([,q])=>q.g==g&&q.p==s);openPop(`${head('这一步')}<form>${field('做什么',input('t',x.t,'maxlength="60"'))}${foot('好了',del(`delstep:${g}:${s}`)+(x.d||has?'':btn(`plan:${g}:${s}`,'放进今天')))}</form>`,'form',()=>{const v=vals().t.trim();if(v&&v!=x.t&&goalOf(g).steps[s]){put('goals/'+g,{steps:{[s]:{t:v}}});changed()}})}
 
-// ── 伙伴、习惯 ─────────────────────────────────────────────
-function petPop(h){const o=docs['me/habits']?.[h];if(!o)return;const a=T.habit[h],P=PET[o.i],t=key(),D=[...Array(28)].map((_,i)=>shift(t,i-27)),next=GROW[a.f],y=pop.open&&pop.dataset.live=='pet:'+h?pop.scrollTop:0;
- openPop(`${head(P.f[a.f])}<ul class="forms">${P.f.map((n,f)=>`<li class="${f==a.f?'on':f>a.f?'dim':''}">${pic(`pet:${o.i}:${f}`,f==a.f?152:62,f==a.f?awake(h)?'happy':'shut':'')}<span>${f>a.f?`${GROW[f-1]} 级`:n}</span></li>`).join('')}</ul>
- <p class="mid">「${esc(o.t)}」打了 ${a.n} 次卡，${a.l} 级，攻击 ${num(petAtk(h))}。再打 ${a.of-a.x} 次升到 ${a.l+1} 级${next?`，${next} 级变样子`:''}。</p>${bar(a.x/a.of)}
- ${field('最近四周，点一天可以补打或者撤回',`<div class="weeks">${D.map(k=>{const on=dayOf(k).h?.[h];return btn(`check:${h}:${k}`,on?TICK:'',on?'on':'',`aria-pressed="${!!on}" aria-label="${md(k)}"`)}).join('')}</div>`)}<div class="two">${btn('habit:'+h,'改')}${btn('shut','好','big')}</div>`,'form');pop.dataset.live='pet:'+h;pop.scrollTop=y}
-const petLine=([h,o])=>{const a=T.habit[h],P=PET[o.i];return`<li>${btn('pet:'+h,`${pic(`pet:${o.i}:${a.f}`,64,awake(h)?'ok':'shut')}<span class="tt"><b>${esc(o.t)}</b>${bar(a.x/a.of)}<small>${P.f[a.f]}，${a.l} 级，再打 ${a.of-a.x} 次升级</small></span>`,'gm')}</li>`};
-// 全部伙伴
-const petsPop=()=>openPop(`${head('伙伴')}<ul class="minis">${habits().map(petLine).join('')}</ul><div class="two">${btn('habit:','再养一只','big')}</div>`,'form');
-const IDEAS=['早睡','运动','喝水','看书','记账','不刷手机','早起','今天的事今天做'];
-function habitPop(h){const o=h?docs['me/habits'][h]:{t:'',c:0,i:0},used=habits().map(([,x])=>x.i);
- openPop(`${head(h?'改一改':'养一只新伙伴')}<form data-new="${h?'':1}">${field('想坚持什么',input('t',o.t,'required maxlength="20" placeholder="每天能做一点的事"')+(h?'':`<div class="ideas">${IDEAS.filter(t=>!habits().some(([,x])=>x.t==t)).slice(0,6).map(t=>btn('idea:'+t,t,'mini')).join('')}</div>`))}${field('哪一类',catChips(o.c))}
- ${field('谁来陪你',`<div class="petpick" role="radiogroup">${PET.map((p,i)=>`<label><input type="radio" name="i" value="${i}" ${(h?o.i==i:i==(used.length<8?[0,1,2,3,4,5,6,7].find(i=>!used.includes(i)):0))?'checked':''}><span>${pic(`pet:${i}:${h&&i==o.i?T.habit[h].f:0}`,54)}<small>${p.f[0]}</small></span></label>`).join('')}</div>`)}${foot(h?'改好了':'就它了',h?btn('unhabit:'+h,'不养了'):'')}</form>`,'form',f=>{const t=f.t.trim();if(!t)return;
-  if(h)put('me/habits',{[h]:{t,c:+f.c,i:+f.i}});else addHabit(t,f.c,+f.i);closePop();changed();if(!h){SND.open();note(`${PET[+f.i].f[0]}来了。打一次卡，它就帮你打一下。`);Battle.hopAll()}})}
-
-// ── 目标、一步 ─────────────────────────────────────────────
-function goalPop(id,say){const g=id?goalOf(id):{t:say?.[0]||'',c:say?.[1]??3,kind:'step',due:dueDefault(),...say?.[2]},H=habits();
- openPop(`${head(id?'改目标':'定一个目标')}<form class="gf" data-new="${id?'':1}">${field('想做成什么',input('t',g.t,'required maxlength="40" placeholder="年底回头看，会高兴的那种"'))}${field('哪一类，来哪只大怪',`<div class="chips bossy" role="radiogroup">${CAT.map((c,i)=>`<label class="c${i}"><input type="radio" name="c" value="${i}" ${i==g.c?'checked':''}><span>${pic('boss:'+i,62)}${c.n}</span></label>`).join('')}</div>`)}
- ${id?'':field('怎么算打赢',chips('kind',[['step','一步一步走完'],['num','攒到一个数']],g.kind,'duo'))}
- ${id?'':`<div class="fd on-step"><b>分几步，一行一步，也可以先空着</b><textarea name="steps" rows="4" placeholder="定下去哪，哪几天&#10;办好签证&#10;订机票"></textarea>${btn('splitform','让 Claude 帮我分步','plain')}</div>`}
- ${id&&g.kind!='num'?'':`<div class="fd on-num"><b>从多少到多少</b><div class="row3">${input('from',g.from??0,'inputmode="decimal" aria-label="从"')}<span>到</span>${input('to',g.to??'','inputmode="decimal" aria-label="到" placeholder="20000"')}${input('unit',g.unit||'','maxlength="6" aria-label="单位" placeholder="单位"')}</div>${H.length?`<select name="habit" aria-label="怎么记"><option value="">自己一笔一笔记</option>${H.map(([h,o])=>`<option value="${h}" ${g.habit==h?'selected':''}>「${esc(o.t)}」打一次卡算 1</option>`).join('')}</select>`:''}</div>`}
- ${field('什么时候到期',dayIn('due',g.due))}${field('打赢了奖自己什么',input('gift',g.gift||'','maxlength="40" placeholder="可以先空着"'))}
- ${foot(id?'改好了':'放大怪出来',id?btn('goalmore:'+id,'先放着或删掉'):'')}</form>`,'form',f=>{
-  const t=f.t.trim(),n=v=>parseFloat(String(v??'').replace(/[,，\s]/g,'')),due=isDay(f.due||'')?f.due:null,kind=id?g.kind:f.kind;if(!t)return;
-  if(kind=='num'&&!(Math.abs(n(f.to)-(n(f.from)||0))>0)){const e=pop.querySelector('[name=to]');e.focus();note('要攒到多少？填一个数。');return}
-  const nums=kind=='num'?{from:n(f.from)||0,to:n(f.to),unit:(f.unit||'').trim(),habit:f.habit||null}:{};
-  if(id){put('goals/'+id,{t,c:+f.c,due,gift:f.gift.trim()||null,...nums});closePop();changed();return}
-  const nid=addGoal({t,c:+f.c,kind,due,gift:f.gift.trim(),...nums,steps:kind=='step'?(f.steps||'').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,30):[]});closePop();goalTab='on';changed();SND.open();go('goal',nid)})}
-const goalMore=id=>{const g=goalOf(id);openPop(`${head(esc(g.t),'u')}<p>先放着，进度都留着，哪天想打了再拿出来。删掉，就连记录一起没了。</p><div class="two">${btn('delgoal:'+id,'删掉')}${g.won?'':btn('offgoal:'+id,g.off?'拿出来接着打':'先放着','big')}</div>`)};
-function stepPop(id,s){const g=goalOf(id),x=g.steps[s];openPop(`${head('改这一步')}<form>${field('走哪一步',input('t',x.t,'required maxlength="60"'))}${field('排在第几',`<select name="at">${stepsOf(g).map(([k],i)=>`<option value="${i}" ${k==s?'selected':''}>第 ${i+1} 步</option>`).join('')}</select>`)}${foot('改好了',btn(`delstep:${id}:${s}`,'删掉'))}</form>`,'form',f=>{
- const L=stepsOf(g).map(([k])=>k).filter(k=>k!=s);L.splice(+f.at,0,s);put('goals/'+id,{steps:Object.fromEntries(L.map((k,i)=>[k,k==s?{t:f.t.trim()||x.t,o:i}:{o:i}]))});closePop();changed()})}
-
-// ── 奖励 ─────────────────────────────────────────────────
-function rewardPop(r){const o=r?shopDoc().rewards[r]:{t:'',p:''},a=daily();
- openPop(`${head(r?'改一改':'加一个奖励')}<form>${field('奖自己什么',input('t',o.t,'required maxlength="24" placeholder="喝的、买的、玩的都行"'))}${field('要多少金币',input('p',o.p,'required inputmode="numeric" maxlength="6"')+`<div class="ideas">${(a?[[a,'一天'],[a*3,'三天'],[a*7,'一周'],[a*30,'一个月']]:[[50,'小的'],[200,'中的'],[1000,'大的']]).map(([n,t])=>btn('price:'+n,`${num(n)}，${t}`,'mini')).join('')}</div>`)}${foot(r?'改好了':'放上架',r?btn('delreward:'+r,'下架'):'')}</form>`,'form',f=>{const p=Math.round(+String(f.p).replace(/[,，\s]/g,''));if(!f.t.trim()||!(p>0)){note('金币要填一个大于 0 的数。');return}
-  put('me/shop',{rewards:{[r||'r'+id()]:{t:f.t.trim(),p,o:o.o||Date.now()}}});closePop();changed();if(!r)SND.open()})}
-
-// ── 小岛上的一栋房子：什么让它长高，它让什么变强，旁边连着谁 ─────────────────────
-function areaPop(i){const a=T.area[i],c=CAT[i],s=form(a.l),next=FORM[s],rec=[];for(let d=0;d<60&&rec.length<4;d++){const k=shift(key(),-d);for(const[,q]of tasksOf(k))if(q.a&&q.c==i&&rec.length<4)rec.push([k,q])}
- const todo=foes_().filter(([,q])=>(q.c??3)==i).slice(0,3),mates=habits().filter(([,o])=>o.c==i),F=fighting().filter(([,g])=>g.c==i),ties=TIE.map((t,j)=>[t,j]).filter(([t])=>t.a==i||t.b==i),small=Math.max(1,Math.ceil((a.of-a.x)/SIZE[1].x)),y=pop.open&&pop.dataset.live=='area:'+i?pop.scrollTop:0;
- openPop(`${head(s?c.p:c.n+'的空地')}<div class="plot">${pic(`place:${i}:${a.l}`,s?112:74)}</div>${s?`<p class="mid"><b>${a.l} 级</b></p>`:''}${bar(a.x/a.of)}<p class="mid">再做 ${small} 件「${c.n}」的正事，升到 ${a.l+1} 级${next?`；${next} 级${s?'盖得更大，招式也升一式':'动工'}`:''}。</p>
- <div class="gain2"><span class="from">${pic('tool:'+i,48)}<small>做${c.n}的事</small></span>${RIGHT}<span>${pic(`place:${i}:${Math.max(1,a.l)}`,48)}<small>${c.p}长高</small></span>${RIGHT}<span>${pic('skill:'+i,48)}<small>${c.k} +${pct(skill(i)-1)}</small></span></div>
- ${field('和旁边连着',`<ul class="ties">${ties.map(([,j])=>tieCard(j)).join('')}</ul>`)}
- ${todo.length?field('没做完的，做了它就长',`<ul class="tasks">${todo.map(([n,q,k])=>taskRow(k||key(),[n,q])).join('')}</ul>`):''}
- ${mates.length?field('住在这儿的伙伴',`<ul class="minis">${mates.map(petLine).join('')}</ul>`):''}
- ${F.length?field('守在这儿的大怪',`<ul class="minis">${F.map(goalMini).join('')}</ul>`):''}
- ${rec.length?field('最近添的砖',`<ul class="log box">${rec.map(([k,q])=>`<li><span>${near(k)||md(k)}</span><b>${esc(q.t)}</b><em>+${SIZE[q.s].x}</em></li>`).join('')}</ul>`):''}<div class="two">${btn('shut','好','big')}</div>`,'form area');pop.dataset.live='area:'+i;pop.scrollTop=y}
-// 一条羁绊：连着哪两栋，三档各给什么，差多少
-function tiePop(i){const t=TIE[i],l=tieLv(i),g=tieGap(i);
- openPop(`${head(`羁绊：${t.n}`)}<div class="pair big0">${btn('area:'+t.a,`${pic(`place:${t.a}:${T.area[t.a].l}`,112)}<span>${CAT[t.a].p}<small>${T.area[t.a].l} 级</small></span>`,'')}<i class="knot ${l?'on':''}">${pic('ic:'+(l?t.ic:'lock'),48)}</i>${btn('area:'+t.b,`${pic(`place:${t.b}:${T.area[t.b].l}`,112)}<span>${CAT[t.b].p}<small>${T.area[t.b].l} 级</small></span>`,'')}</div>
- <ol class="tiers">${TIES.map((n,j)=>`<li class="${j<l?'on':''}"><b>${t.t(t.v[j])}</b><small>${j<l?'亮着':`两栋都到 ${n} 级`}</small></li>`).join('')}</ol>
- <p class="soft">${g?`${l?'下一档要':'点亮它要'}${g}。多做${[t.a,t.b].filter(c=>T.area[c].l<TIES[l]).map(c=>`<span class="nb">「${CAT[c].n}」</span>`).join('和')}的事就行。`:'三档都亮了。'}</p><div class="two">${btn('shut','好','big')}</div>`)}
-
-// ── 设置、开始自己的 ─────────────────────────────────────────────
-function setPop(){openPop(`${head('设置')}<ul class="facts box"><li><span><b>声音</b></span>${btn('mute',mute?'关着':'开着','eat',`aria-pressed="${!mute}"`)}</li><li><span><b>存档</b><small id="saveline">${mode=='mine'?STATE[state]||'都存好了':'这是示例，不会存'}</small></span>${mode=='mine'?'':btn('start','开始我的','eat')}</li><li><span><b>给别人看</b><small>别人打开只看得到示例，看不到你记的。</small></span><claude-share></claude-share></li></ul>${field('怎么玩',RULES())}`,'form')}
-const yearName=()=>{const d=new Date;return d.getFullYear()+(d.getMonth()==11?1:0)};
-const STARTERS=[['早睡',2,0],['运动',4,0],['看书',5,1],['记账',7,4],['少刷手机',1,3],['今日事今日毕',3,2],['给家人打电话',0,5],['说到的先做到',6,2]];
+// ── 奖励、角色、开始、抄一份 ───────────────────────────────────────
+function rewardPop(r){const o=r?shopDoc().rewards[r]:{p:200};openPop(`${head(r?'改奖励':'加一个奖励')}<form>${field('奖励自己什么',input('t',o.t,'maxlength="30" placeholder="比如：一杯奶茶"'))}${field('多少金币',`${input('p',o.p,'inputmode="numeric"')}<div class="chips">${[100,200,500,1000,3000].map(p=>`<button type="button" data-do="price:${p}">${p}</button>`).join('')}</div><p class="soft">做完一件正事得 20，攒 200 差不多要两三天。</p>`)}${foot(r?'好了':'加上',r?del('delreward:'+r):'')}</form>`,'form',r?()=>{const v=readReward();if(v.t&&v.p&&changedBy(o,v)){put('me/shop',{rewards:{[r]:v}});changed()}}:null);
+ const f=form();if(!r){f._ok=()=>{const v=readReward();if(!v.t||!v.p){f.elements[v.t?'p':'t'].focus();note(v.t?'定个价，填一个数。':'写几个字。');return true}put('me/shop',{rewards:{['r'+id()]:{...v,o:order()}}});dropPop();changed();SND.done()};f.elements.t.focus()}}
+const readReward=()=>{const v=vals();return{t:v.t.trim(),p:Math.max(0,Math.round(toNum(v.p))||0)}};
+const heroes=(on,act)=>`<div class="heroes" role="group">${Object.keys(HERO).map(h=>`<button type="button" data-do="${act}:${h}" aria-pressed="${h==on}"><i class="stage">${heroSpr(h)}</i><span>${HERO[h]}</span></button>`).join('')}</div>`;
+const heroPop=()=>openPop(`${head('换角色')}${heroes(heroId(),'pickhero')}`,'form');
+const STARTERS=['喝水','看书','运动','早睡','记账','写日记','少刷手机','给家人打电话'];
+let newHero='egg';
 function startPop(){
- if(!canSave()){openPop(`${head('还存不了')}<p>${store?'还在连，等几秒再点一次。':'在 Claude 里登录以后打开这一页，才能记你自己的。现在可以先随便玩示例。'}</p><div class="two">${btn('shut','知道了','big')}</div>`);return}
- openPop(`${head(`开始我的 ${yearName()}`)}<form>${field('挑两三个想坚持的，一个配一只伙伴',`<div class="petpick starters">${STARTERS.map(([t,i],n)=>`<label><input type="checkbox" name="h${n}"><span>${pic(`pet:${i}:0`,54)}<small>${t}</small></span></label>`).join('')}</div>`)}${field(`${yearName()} 年最想做成的事，会有大怪守着`,input('goal','','maxlength="40" placeholder="可以先空着"'))}${foot('出发')}</form>`,'form',f=>{
-  mode='mine';mem.set(MINE,'1');docs={};for(const p in server)if(server[p])docs[p]=clone(server[p]);
-  put('me/main',{start:key(),lv:1,seen:Date.now()});STARTERS.forEach(([t,i,c],n)=>{if(f['h'+n])addHabit(t,c,i)});const g=f.goal.trim();if(g)addGoal({t:g,c:catOf(g),kind:'step',steps:[]});
-  tally();closePop();view=key();go('today');changed();SND.up();Battle.cheer(20);setTimeout(()=>openTalk('今天要做什么？'),calm?0:900)})}
+ if(!canSave()){openPop(`${head('还存不了')}<p>${store?'还在连，等几秒再点一次。':'在 Claude 里登录以后打开这一页，才能记你自己的。现在可以先随便看看。'}</p><div class="two">${btn('shut','知道了','big')}</div>`);return}
+ openPop(`${head('开始我自己的')}<form>${field('选一个角色',heroes(newHero,'newhero'))}${field('挑一两个想坚持的',`<div class="chips">${STARTERS.map((t,i)=>`<label><input type="checkbox" name="h${i}"><span>${t}</span></label>`).join('')}</div>`)}${foot('开始')}</form>`,'form');
+ form()._ok=()=>{const v=vals();mode='mine';mem.set(MINE,'1');docs={};for(const p in server)if(server[p])docs[p]=clone(server[p]);put('me/main',{start:key(),lv:1,hero:newHero});STARTERS.forEach((t,i)=>{if(v['h'+i])addHabit(t,catOf(t))});dropPop();view=key();tally();go('today');changed();SND.win();note('开始了。写下今天要做的第一件事。')}}
+function allText(){const L=[`打怪日记，${key()} 抄的`],line=(...a)=>L.push(a.filter(Boolean).join('　'));
+ if(goals().length){L.push('','【目标】');for(const[n,g]of goals()){line(g.won?'✓':'·',g.t,goalNum(g,G(n)),g.due&&g.due+' 前',g.won&&g.won+' 做到');for(const[,s]of stepsOf(g))line('　',s.d?'✓':'·',s.t,s.d)}}
+ if(habits().length){L.push('','【习惯】');for(const[n,h]of habits())line('·',h.t,often(h),`打了 ${T.habit[n].n} 次，最长连续 ${T.habit[n].best} ${T.habit[n].unit}`)}
+ L.push('','【每天】');for(const p of Object.keys(docs).filter(p=>p.startsWith('months/')).sort().reverse())for(const d of Object.keys(docs[p].d||{}).sort().reverse()){const k=p.slice(7)+'-'+d,v=docs[p].d[d]||{},K=tasksOf(k),h=live(v.h).map(([n])=>docs['me/habits']?.[n]?.t).filter(Boolean);if(!K.length&&!h.length&&v.m==null&&!v.n)continue;
+  L.push('',`${k} ${week(k)}${v.m!=null?'　心情：'+MOOD[v.m]:''}`);for(const[,q]of K)line(q.a?'✓':'·',q.t,q.n&&`（${q.n}）`);if(h.length)L.push('打卡：'+h.join('、'));if(v.n)L.push(v.n)}
+ return L.join('\n')}
+function copyPop(){openPop(`${head('全部记录')}<p class="soft">点「复制」，再贴到备忘录里。点了没反应，就长按下面的字，全选，拷贝。</p><textarea id="alltext" readonly rows="10" aria-label="全部记录">${esc(allText())}</textarea><div class="two">${btn('copynow','复制','big')}</div>`,'form')}
