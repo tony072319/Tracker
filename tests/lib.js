@@ -16,9 +16,10 @@ const day = (n = 0) => { const d = new Date(NOW); d.setDate(d.getDate() + n); re
 const put = (k, v, db = {}) => { const p = 'months/' + k.slice(0, 7); (db[p] ??= { d: {} }).d[k.slice(8)] = v; return db }
 const gears = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['g' + i, 1]))
 
-// 照规则另算一遍经验和金币，和页面自己算的对。打倒一次魔王 100 个金币，它每爬起来一次血多四成
+// 照规则另算一遍经验、金币、强化石，和页面自己算的对。打倒一次魔王 100 个金币、15 颗石头，它每爬起来一次血多四成，每掉三分之一血 5 颗石头
 function count(db) {
-  let xp = 0, coin = 0
+  let xp = 0, coin = 0, gem = 0, big = 0
+  const cat = [0, 0, 0, 0, 0, 0], habit = db['me/habits'] || {}, days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), lv = x => { let l = 0; while (x >= 25 * (l + 1) * (l + 2) - 30) l++; return l }
   for (const p in db) {
     const o = db[p]
     if (p.startsWith('months/') && o.b) {
@@ -28,24 +29,27 @@ function count(db) {
         for (const w of Object.values(v.h || {})) if (w) hit += w > 1 ? w : 100
         for (const w of Object.values(v.u || {})) if (w) hit += w
       }
-      for (let r = 1; hit >= max; r++) { hit -= max; coin += 100; max = Math.round(o.b.hp * (1 + .4 * r) / 100) * 100 }
+      for (let r = 1; hit >= max; r++) { hit -= max; coin += 100; gem += 30; max = Math.round(o.b.hp * (1 + .4 * r) / 100) * 100 }
+      gem += hit >= max * 2 / 3 ? 10 : hit >= max / 3 ? 5 : 0
     }
-    if (p.startsWith('months/')) for (const v of Object.values(o.d)) {
-      for (const q of Object.values(v.k || {})) if (q?.a) xp += [10, 20, 50][q.s]
-      if (v.f) xp += 30
-      xp += 10 * Object.values(v.h || {}).filter(Boolean).length
+    if (p.startsWith('months/')) for (const [d, v] of Object.entries(o.d)) {
+      for (const q of Object.values(v.k || {})) if (q?.a) { const x = [10, 20, 50][q.s]; xp += x; cat[q.c] += x; gem += [1, 2, 5][q.s] + (q.b ? Math.max(0, Math.min(3, days(q.b, p.slice(7) + '-' + d))) : 0); if (q.s === 2) big++ }
+      if (v.f) { xp += 30; gem += 3 }
+      for (const [h, w] of Object.entries(v.h || {})) if (w) { xp += 10; if (habit[h]) cat[habit[h].c] += 10 }
       if (v.m != null || v.n) xp += 10
       coin += v.i || 0
     }
     if (p.startsWith('goals/') && o.t) {
-      xp += 50 * Object.values(o.steps || {}).filter(s => s?.d).length
-      xp += 10 * new Set(Object.values(o.adds || {}).filter(Boolean).map(a => a.d)).size
-      if (o.won) xp += 300
+      const x = 50 * Object.values(o.steps || {}).filter(s => s?.d).length + 10 * new Set(Object.values(o.adds || {}).filter(Boolean).map(a => a.d)).size + (o.won ? 300 : 0)
+      xp += x
+      cat[o.c] += x
+      if (o.won) gem += 20
     }
     if (p === 'me/shop') for (const b of Object.values(o.buys || {})) if (b) coin -= b.p
-    if (p === 'me/main') coin += o.bonus || 0
+    if (p === 'me/main') { coin += o.bonus || 0; for (const n of Object.values(o.up || {})) for (let i = 0; i < n; i++) gem -= 4 + 2 * i }
   }
-  return [xp, Math.max(0, xp + coin)]
+  const tie = [2, 5, 9].filter(n => Math.min(lv(cat[2]), lv(cat[4])) >= n).length // 「多劳多得」：工坊和金库
+  return [xp, Math.max(0, xp + coin), Math.max(0, gem + big * tie)]
 }
 
 async function run(rooms) {
@@ -66,7 +70,7 @@ async function run(rooms) {
       open: async () => { await p.goto(URL0 + q); await p.waitForSelector('body.ready'); await p.waitForTimeout(400) },
       idle: () => p.waitForFunction(() => busy === 0 && !Battle.hot(), null, { timeout: 15000 }),
       xp: () => p.evaluate(() => T.xp),
-      even: async n => { await p.waitForTimeout(700); const got = await p.evaluate(() => [T.xp, T.coins]); ok(`${name}：${n}，对得上账`, got, count(await p.evaluate(() => __db))); return got },
+      even: async n => { await p.waitForTimeout(700); const got = await p.evaluate(() => [T.xp, T.coins, T.gem]); ok(`${name}：${n}，对得上账`, got, count(await p.evaluate(() => __db))); return got },
       // 把跳出来的都收下：过关、升级开箱、打倒魔王、伙伴变样
       clear: async () => { for (let i = 0; i < 12; i++) { await p.waitForTimeout(700); if (!(await p.locator('#pop[open]').count())) { if (await p.evaluate(() => busy === 0 && !soon.length)) return; continue } for (const q of ['.chest:not([disabled])', '[data-do^=crown]', '.two .x', '[data-do=bonus]', '.two [data-do=shut]']) if (await p.locator('#pop ' + q).count()) { await $('#pop ' + q).click(); if (q[0] === '.' && q[1] === 'c') await p.waitForSelector('#pop .two .x'); break } } },
     }

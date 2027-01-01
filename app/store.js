@@ -72,6 +72,6 @@ function demo(){
  ranks();tally();
  // 每一下打了多少：越往后力气越大。能量满一格就放一次大招，留最后一格给你试
  let en=0;const A=T.atk;for(let n=74;n>=0;n--){const d=day(shift(t,-n)),z=(i,w)=>Math.round(A*(1-n/74*.5)*w*(1.1+hash(n,i+60)*.2)*(hash(n,i+80)<.14?2:1));live(d.k).forEach(([,q],i)=>{if(q.a){q.w=z(i,SIZE[q.s].d*1.2);en+=SIZE[q.s].e}});Object.keys(d.h||{}).forEach((h,i)=>{d.h[h]=z(i+20,1);en+=20});if(d.m!=null||d.n)en+=15;for(let i=0;en>=ULT.full&&n;i++){en-=ULT.full;(d.u??={})['u'+i]=z(i+40,5)}}
- tally();const ms=Object.keys(T.dmg).sort(),at=monOf(t); // 第一个月没赶上，后面的都打倒了；这个月的只差一点
- for(const m of ms){const w=T.dmg[m];D['months/'+m].b=m==at?{hp:Math.round((w+A*17)/100)*100,lv:T.lv.l+2,s:0}:m==ms[0]&&ms.length>2?{hp:Math.round(w*1.3/100)*100,lv:3,s:0}:{hp:Math.round(w*.74/100)*100,lv:T.lv.l-2,s:1}}
+ tally();const ms=Object.keys(T.dmg).sort(),at=monOf(t); // 第一个月没赶上，后面的都打倒两次；这个月的只差一点
+ for(const m of ms){const w=T.dmg[m];D['months/'+m].b=m==at?{hp:Math.round((w+A*17)/100)*100,lv:T.lv.l+2,s:0}:m==ms[0]&&ms.length>2?{hp:Math.round(w*1.3/100)*100,lv:3,s:0}:{hp:Math.round(w*.3/100)*100,lv:T.lv.l-3,s:2}}
  tally();for(let i=0;i<60&&T.gem>46;i++){const s=Object.keys(SLOT).sort((a,b)=>up(a)-up(b))[0];M.up[s]=up(s)+1;tally()}ranks();return D}

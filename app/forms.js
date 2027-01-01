@@ -20,7 +20,7 @@ function mobPop(n,k){const q=dayOf(k).k?.[n];if(!q?.t||q.a)return;const s=q.s||0
 // ── 魔王 ─────────────────────────────────────────────────
 function kingPop(m=monOf(key())){const i=+m.slice(5)-1,q=KING[i],F=fate(m),K=F.K,g=SPOIL[i],on=F.s=='on',by=T.by[m]||[],top=Math.max(1,...by);
  openPop(`${head(`${i+1} 月的魔王`)}<div class="arena" style="${landCss(i)}">${pic('king:'+i,196,F.s=='won'?'dizzy':on?'fight':'ok')}</div><h2>${q.n}${K&&on?`<small>Lv.${K.lv}</small>`:''}</h2><p class="soft">占着${LAND[i].n}。${q.d}。</p>
- ${on?`<div class="kinghp">${bar(K.left/K.max,'hp tick3')}<b>${num(K.left)} / ${num(K.max)}</b></div>${K.r?`<p class="soft">这个月已经打倒 ${K.r} 次，它越爬起来越壮。</p>`:''}`:`<p class="fate ${F.s}">${F.s=='won'?pic('ic:crown',24):''}${F.t}</p>`}
+ ${on?`<div class="kinghp">${bar(K.out?0:K.left/K.max,'hp tick3')}<b>${num(K.out?0:K.left)} / ${num(K.out?K.old:K.max)}</b></div>${K.r?`<p class="soft">这个月已经打倒 ${K.r} 次，它越爬起来越壮。</p>`:''}`:`<p class="fate ${F.s}">${F.s=='won'?pic('ic:crown',24):''}${F.t}</p>`}
  ${K?.dmg?field(on?'这个月谁打得多':'那个月谁打得多',`<ul class="by">${[...CAT.map((c,j)=>[c.k,'skill:'+j,by[j],'c'+j]),['大招','ic:ult',by[6],'']].filter(r=>r[2]).sort((a,b)=>b[2]-a[2]).map(([n,p,w,c])=>`<li class="${c}">${pic(p,30)}<span>${n}</span>${bar(w/top)}<b>${num(w)}</b></li>`).join('')}</ul>`):''}
  <div class="card4 r3"><span class="frame">${pic('gear:'+g,70)}</span><span><small>${has(g)?'已经抢到它的武器':'打倒它，拿走它的武器'}</small><b>${g}</b><em>传说，攻击 +${SLOT.hold.base[3]}%</em></span></div><p class="soft">${on?'做完一件事就打它一下。月底没打倒也没关系，它溜走，换下一只来。':''}</p><div class="two">${btn('shut','好','big')}</div>`,'kingp')}
 
@@ -71,7 +71,7 @@ function areaPop(i){const a=T.area[i],c=CAT[i],s=form(a.l),next=FORM[s],rec=[];f
 function tiePop(i){const t=TIE[i],l=tieLv(i),g=tieGap(i);
  openPop(`${head(`羁绊：${t.n}`)}<div class="pair big0">${btn('area:'+t.a,`${pic(`place:${t.a}:${T.area[t.a].l}`,104)}<span>${CAT[t.a].p}<small>${T.area[t.a].l} 级</small></span>`,'')}<i class="knot ${l?'on':''}">${pic('ic:'+(l?t.ic:'lock'),l?44:34)}</i>${btn('area:'+t.b,`${pic(`place:${t.b}:${T.area[t.b].l}`,104)}<span>${CAT[t.b].p}<small>${T.area[t.b].l} 级</small></span>`,'')}</div>
  <ol class="tiers">${TIES.map((n,j)=>`<li class="${j<l?'on':''}"><b>${t.t(t.v[j])}</b><small>${j<l?'亮着':`两栋都到 ${n} 级`}</small></li>`).join('')}</ol>
- <p class="soft">${g?`${l?'下一档要':'点亮它要'}${g}。多做${[t.a,t.b].filter(c=>T.area[c].l<TIES[l]).map(c=>`「${CAT[c].n}」`).join('和')}的事就行。`:'三档都亮了。'}</p><div class="two">${btn('shut','好','big')}</div>`)}
+ <p class="soft">${g?`${l?'下一档要':'点亮它要'}${g}。多做${[t.a,t.b].filter(c=>T.area[c].l<TIES[l]).map(c=>`<span class="nb">「${CAT[c].n}」</span>`).join('和')}的事就行。`:'三档都亮了。'}</p><div class="two">${btn('shut','好','big')}</div>`)}
 
 // ── 设置、开始自己的 ─────────────────────────────────────────────
 function setPop(){openPop(`${head('设置')}<ul class="facts"><li><span><b>声音</b></span>${btn('mute',mute?'关着':'开着','eat',`aria-pressed="${!mute}"`)}</li><li><span><b>存档</b><small id="saveline">${mode=='mine'?STATE[state]||'都存好了':'这是示例，不会存'}</small></span>${mode=='mine'?'':btn('start','开始我的','eat')}</li><li><span><b>给别人看</b><small>别人打开只看得到示例，看不到你记的。</small></span><claude-share></claude-share></li></ul>${field('怎么玩',RULES())}`,'form')}

@@ -17,11 +17,11 @@ const SIZE=[{n:'小事',x:10,d:1,e:20,g:1},{n:'正事',x:20,d:2,e:35,g:2},{n:'�
 const XP={habit:10,mood:10,clear:30,step:50,add:10,win:300}; // 打卡、记心情、一天全做完、目标走一步、目标记一笔、打赢守目标的大怪
 const need=l=>100*l;        // 自己：几级升下一级，就要几百点
 const GROW=[5,10];          // 伙伴：几级升下一级，就要打卡几次；到 5 级、10 级变样子
-const AREA=l=>25*l*(l+1);   // 小岛：一类事一共要多少点，房子才到 l 级
+const AREA=l=>l?25*l*(l+1)-30:0; // 小岛：一类事一共要多少点，房子才到 l 级。第一栋 20 点就盖，做完一件正事就有
 const FORM=[1,3,6];         // 房子到这几级，盖得更大，招式也变样
 const CAP=12;               // 不在的时候，伙伴最多替你捡 12 小时
 const ULT={full:100,d:4};   // 大招：攒多少能量放一次，打出几份力气
-const PRIZE={gems:5,win:15,coins:100,more:.4}; // 魔王：掉三分之一血给几颗石头，打倒给多少石头和金币，每倒一次血多几成
+const PRIZE={gems:5,win:15,coins:100,more:.4}; // 魔王：每掉三分之一血给几颗石头，打倒再给多少石头和金币，每倒一次血多几成
 const upCost=n=>4+2*n;      // 强化：从 +n 到 +(n+1) 要几颗石头
 const level=x=>{let l=1;while(x>=need(l))x-=need(l++);return{l,x,of:need(l)}};
 const petLv=n=>{let l=1;while(n>=l)n-=l++;return{l,x:n,of:l,f:l>=GROW[1]?2:l>=GROW[0]?1:0}};
@@ -81,7 +81,7 @@ function tally(){
  for(const[id,g]of goals()){const o=T['g:'+id]=measure(g);for(const[,s]of stepsOf(g))if(s.d)give(s.d,XP.step,g.c);for(const d of new Set(addsOf(g).map(([,a])=>a.d)))give(d,XP.add,g.c);if(g.won){T.wins++;T.gem+=20;give(g.won,XP.win,g.c)}o.id=id}
  for(const[,b]of live(shopDoc().buys)){T.spent+=b.p;T.buys++}
  T.lv=level(T.xp);T.area=T.cat.map(areaLv);T.gem+=T.big*tie(2);let coins=0;
- for(const m in T.dmg){const k=kingOf(m);T.kings[m]=k;if(k.r)T.beat[k.i+1]=(T.beat[k.i+1]||0)+1;T.gem+=PRIZE.gems*(k.r?2:k.p)+PRIZE.win*k.r;coins+=PRIZE.coins*k.r}
+ for(const m in T.dmg){const k=kingOf(m);T.kings[m]=k;if(k.r)T.beat[k.i+1]=(T.beat[k.i+1]||0)+1;T.gem+=PRIZE.gems*(3*k.r+k.p)+PRIZE.win*k.r;coins+=PRIZE.coins*k.r}
  T.coins=Math.max(0,T.xp+T.idle+coins+(main().bonus||0)-T.spent);
  T.gem=Math.max(0,T.gem-sum(Object.keys(SLOT).map(s=>{let n=up(s),c=0;while(n)c+=upCost(--n);return c})));
  T.ultN=Math.max(0,Math.floor(T.en/ULT.full)-T.ults);T.enX=T.ultN?ULT.full:Math.max(0,T.en-T.ults*ULT.full); // 能放几次大招；这一格攒到多少
@@ -104,10 +104,10 @@ const blow=(c,s,k)=>roll(T.atk*SIZE[s].d*skill(c)*(s==2?1+tie(1)/100:1)*combo(k)
 const peck=(h,k)=>roll((T.atk*.8+petAtk(h))*combo(k)),smash=()=>roll(T.atk*ULT.d*T.ult*combo());
 
 // ── 魔王：一个月一只，血量在这个月第一次挨打的时候定下来，存在 months 里的 b ──────────────
-// 照你最近两周做多少来定，剩下的日子照常做，打到大约八成就倒了
+// 照你最近两周做多少来定：照常做，大约一周打倒第一次，一个月能打倒两三次
 function kingHp(m){const t=key(),from=m==monOf(t)?+t.slice(8):1,S=main().start||t;let s=0,n=0;for(let i=1;i<15&&shift(t,-i)>=S;i++){s+=T.day[shift(t,-i)]?.d||0;n++}
  const per=clamp(n>2?s/n:3,n>6?1.5:3,60),k=(per*(1+.08*sum(T.area.map(a=>a.l))/6)*1.1+(per*18+15)/ULT.full*ULT.d*T.ult)*(1+T.crit);let x=T.xp,hp=0;
- for(let d=from;d<=daysIn(m);d++){hp+=k*T.atk*(88+12*level(x).l)/(88+12*T.lv.l);x+=per*12+30}return Math.max(1000,Math.round(hp*.72/100)*100)}
+ for(let d=from;d<=daysIn(m);d++){hp+=k*T.atk*(88+12*level(x).l)/(88+12*T.lv.l);x+=per*12+30}return Math.max(1000,Math.round(hp*.24/100)*100)}
 // r 倒过几次，out 倒了还没去拿东西（这时候它躺着，血是 0），old 刚打空的那一管有多少
 function kingOf(m){const i=+m.slice(5)-1,b=docs['months/'+m]?.b,d=T.dmg[m]||0;let max=b?.hp||(T.atk?kingHp(m):1e9),left=d,r=0,old=max;
  if(!b?.hp)left=Math.min(left,max*.9);else while(left>=max){left-=max;old=max;r++;max=Math.round(b.hp*(1+PRIZE.more*r)/100)*100}

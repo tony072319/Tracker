@@ -31,13 +31,21 @@ run([
     await tap('#got li:nth-child(5) .rm')
     await tap('#put')
     ok('放对了日子', [await today(), await p.evaluate(() => tasksOf(shift(key(), 2)).map(([, q]) => q.t))], [['写周报', '跑步3公里', '给妈妈打电话'], ['约牙医']])
-    for (let i = 0; i < 3; i++) { await tap('.tasks:not(.was) .row'); await s.wait(1300) }
+    await tap('.tasks:not(.was) .row')
+    await p.waitForSelector('#pop[open] .ribbon:has-text("工坊盖好了")')
+    ok('做完一件正事，岛上就盖起一栋，招式学会一式', await s.text('#pop .card4 b'), '千斤锤 一式')
+    await s.clear()
+    await tap('.tasks:not(.was) .row')
+    await s.idle()
+    await s.clear()
+    await tap('.tasks:not(.was) .row')
     await p.waitForSelector('#pop[open] .ribbon:has-text("3-10 过关")')
     ok('过关，三颗星', await p.locator('.stars3 .on').count(), 3)
     await tap('#pop .x')
     await s.idle()
     ok('20+20+10，全做完再加 30', (await s.even('做完三件'))[0], 80)
-    for (let i = 0; i < 2; i++) { await tap('.mate:not(.did) .eat'); await s.idle() }
+    await s.clear()
+    for (let i = 0; i < 2; i++) { await tap('.mate:not(.did) .eat'); await s.idle(); if (!i) await s.clear() }
     await p.waitForSelector('#pop.must[open]')
     await p.keyboard.press('Escape')
     ok('箱子没开，关不掉', await p.locator('#pop[open]').count(), 1)
@@ -48,7 +56,8 @@ run([
     await s.wait(500)
     const me = (await s.db())['me/main']
     ok('没开就刷新，箱子还在；开出一件穿上了', [Object.keys(me.gear).length, Object.values(me.wear)[0]], [1, Object.keys(me.gear)[0]])
-    while (await p.locator('.mate:not(.did) .eat').count()) { await tap('.mate:not(.did) .eat'); await s.idle() }
+    await s.clear()
+    while (await p.locator('.mate:not(.did) .eat').count()) { await tap('.mate:not(.did) .eat'); await s.idle(); await s.clear() }
     ok('打三次卡，升到 2 级', [(await s.even('打完卡'))[0], await p.evaluate(() => T.lv.l)], [110, 2])
     await s.clear()
     await tap('.was .row')
@@ -230,8 +239,8 @@ run([
     ok('存下来了', (await s.db())['me/main'].up, { hold: 2 })
   }],
 
-  // 身体 150 点是 2 级，学习 130 点差一件正事也到 2 级
-  ['小岛和羁绊', { db: base({ ...at(3), ...put(day(-1), { k: tasks(...past(0, 3), ...past(1, 2), ['旧事', 1, 1, { a: '09:30', w: 100 }], ['旧事', 1, 0, { a: '09:40', w: 100 }]) }, put(T0, { k: tasks(['看书 30 页', 1, 1], ['写作业', 1, 2], ['背单词', 1, 2], ['做题', 1, 2]) })) }) }, async s => {
+  // 房子 20 点就盖，120 点 2 级，270 点 3 级。身体已经够了，学习 100 点，差一件正事
+  ['小岛和羁绊', { db: base({ ...at(3), ...put(day(-1), { k: tasks(...past(0, 3), ...past(1, 2)) }, put(T0, { k: tasks(['看书 30 页', 1, 1], ['写作业', 1, 2], ['背单词', 1, 2], ['做题', 1, 2]) })) }) }, async s => {
     const { p, ok, tap } = s
     await p.evaluate(() => go('isle'))
     ok('路还没亮，说清楚差什么', [await p.locator('.isle .knot.on').count(), await p.locator('[data-do="tie:0"]').first().getAttribute('aria-label')], [0, '羁绊「文武双全」，还没亮，要图书馆到 2 级'])
@@ -412,6 +421,8 @@ run([
     await tap('.tasks .row:has-text("多吃饭")')
     await s.idle()
     ok('做完一件，魔王的血量定下来了', [(await s.even('接着玩'))[0], (await s.db())['months/2026-12'].b.hp >= 1000], [20, true])
+    await p.waitForSelector('#pop[open] .ribbon:has-text("游乐园盖好了")')
+    await s.clear()
     await tap('.more')
     await tap('[data-do^=drop]')
     ok('不想要的删得掉', await p.evaluate(() => tasksOf(key()).length), 1)
@@ -423,10 +434,9 @@ run([
 
   ['不要动画', { ctx: { reducedMotion: 'reduce' }, db: base(put(T0, { k: tasks(['一', 0, 1], ['二', 1, 1], ['三', 2, 1], ['四', 3, 1]) })) }, async s => {
     const { p, ok, tap } = s
-    for (let i = 0; i < 4; i++) { await tap('.tasks:not(.was) .row'); await s.wait(120) }
-    await tap('#pop .x')
-    await tap('.chest')
-    await tap('#pop .two .big')
+    for (let i = 0; i < 4; i++) { await tap('.tasks:not(.was) .row'); if (i < 3) await s.clear() }
+    await p.waitForSelector('#pop[open] .ribbon:has-text("过关")')
+    await s.clear()
     await tap('.mate .eat')
     await s.wait(300)
     ok('一样算账、过关、升级', await p.evaluate(() => [T.xp, busy, main().lv]), [120, 0, 2])
