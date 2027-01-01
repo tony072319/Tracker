@@ -154,8 +154,9 @@ def w_knight(): blade(.2, 1.72, STEEL(), .24, .36, .14, .055); line(Flat((0, -.0
 def w_mallet(): tube([(0, 0, -.5), (0, 0, 1.2)], .085, WOOD('#a5633a'), soft=False); cyl((-.68, 0, 1.38), .44, 1.36, WOOD('#d99a55'), rot=(0, PI / 2, 0), bev=.08, seg=48); [ring((x, 0, 1.38), .44, .06, GOLD(), (0, PI / 2, 0)) for x in (-.5, .5)]; star((0, -.45, 1.38), .2, M('#ff5b52', coat=.6), .3)
 def w_axe():
     tube([(0, 0, -.6), (0, 0, 1.85)], .08, WOOD('#8a4f45'), soft=False); ball((0, 0, 1.92), .12, GOLD()); ball((0, 0, -.64), .11, GOLD())
-    sh = [(0, .18), (.3, .2), (.72, .62), (.86, .1), (.86, -.1), (.72, -.62), (.3, -.2), (0, -.18)]
-    for s in (-1, 1): plate([(x * s, y) for x, y in sh], STEEL(), .14, .05, (s * .04, 0, 1.38), soft=True); plate([(x * s * .5, y * .55) for x, y in sh], M('#7a5fe0', rough=.3, metal=.4, coat=.6), .2, .04, (s * .04, 0, 1.38), soft=True)
+    edge = lambda k, x0: [(x0 + .56 * k * math.cos(a), .86 * k * math.sin(a)) for a in np.linspace(1.42, -1.42, 22)]  # 月牙的外沿
+    sh = [(0, .17), (.26, .19), (.42, .34)] + edge(1, .42) + [(.42, -.34), (.26, -.19), (0, -.17)]; mid = [(0, .13), (.26, .13), (.4, .26)] + edge(.7, .42) + [(.4, -.26), (.26, -.13), (0, -.13)]
+    for s in (-1, 1): plate([(x * s, y) for x, y in sh], STEEL(), .1, .045, (s * .04, 0, 1.38)); plate([(x * s * .82, y) for x, y in mid], M('#7a5fe0', rough=.3, metal=.4, coat=.6), .18, .04, (s * .04, 0, 1.38))
     lathe([(.16, 0), (.2, .1), (.2, .42), (.16, .52)], GOLD(), (0, 0, 1.12)); ball((0, -.2, 1.38), .11, M('#5fe0ff', rough=.08, coat=1, emit=.4))
 def w_trident():
     m = M('#39b8d8', rough=.25, metal=.5, coat=.7, lo='#1a5f9a', hi='#a5f2ff'); tube([(0, 0, -.8), (0, 0, 1.25)], .07, m, soft=False); [ring((0, 0, z), .08, .03, GOLD()) for z in (-.5, .35, 1.0)]; ball((0, 0, 1.25), .13, GOLD()); tube([(-.42, 0, 1.62), (-.4, 0, 1.38), (0, 0, 1.25), (.4, 0, 1.38), (.42, 0, 1.62)], .075, GOLD())
@@ -212,8 +213,7 @@ def flow(mat, reach=1.75, h=1.0, trim=None, stars=0):
     nu, nv = 56, 18; v = [P(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]
     ob = mesh(v, [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)], mat); m = ob.modifiers.new('s', 'SOLIDIFY'); m.thickness = .07
     tube([P(1, i / 20) for i in range(21)], .05, trim or GOLD(), soft=False)
-    R = random.Random(6)
-    for i in range(stars): q = P(.28 + .66 * (i + .5) / stars, R.uniform(.12, .88)); star(q + Vector((0, -.1, 0)), R.uniform(.07, .14), M('#ffe88a', emit=1.), .3)
+    for i, (u, v) in enumerate(((.26, .3), (.38, .66), (.47, .22), (.55, .5), (.6, .86), (.68, .28), (.74, .64), (.83, .14), (.86, .46), (.9, .84), (.96, .3))[:stars]): star(P(u, v) + Vector((0, -.1, 0)), (.13, .085, .1)[i % 3], M('#ffe88a', emit=1.), .3)
 
 
 def b_leaf():
@@ -236,7 +236,7 @@ def BONE_(): return M('#fff3d6', rough=.35, coat=.4, lo='#d9a871')
 def wings(mats, L=1.75, n=7, w=.22, a0=.92, a1=2.25):  # 张开的大翅膀：最上面那根最长
     for s in (-1, 1):
         for i in range(n): k = i / (n - 1); a = s * (a0 + (a1 - a0) * k); feather(BK + Vector((s * .12, .12 + .04 * i, .06 - .03 * i)), L * (1 - .5 * k ** 1.3), w, mats[min(len(mats) - 1, int(k * len(mats)))], Matrix.Rotation(a, 3, 'Y') @ Euler((PI / 2, 0, 0)).to_matrix())
-        for i in range(4): k = i / 3; a = s * (a0 + .12 + (a1 - a0) * .8 * k); feather(BK + Vector((s * .12, .04, .04)), L * .55 * (1 - .35 * k), w * .9, mats[0], Matrix.Rotation(a, 3, 'Y') @ Euler((PI / 2, 0, 0)).to_matrix())
+        for i in range(4): k = i / 3; a = s * (a0 + .12 + (a1 - a0) * .8 * k); feather(BK + Vector((s * .12, -.04 + .035 * i, .04)), L * .55 * (1 - .35 * k), w * .9, mats[0], Matrix.Rotation(a, 3, 'Y') @ Euler((PI / 2, 0, 0)).to_matrix())
 
 
 def b_angel(): wings([M('#ffffff', rough=.6, coat=.1, sss=.2, lo='#c5d4f8'), M('#f2f6ff', rough=.6, lo='#b5c6f0'), M('#dfe9ff', rough=.6, lo='#a9bcec')])

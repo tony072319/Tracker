@@ -40,7 +40,7 @@ def g_hat():
         out(f'hat_{i:02d}', show=['hat'], hold=['head', 'hair'], **HP)
         studio(FAST or 16)
         with part('hat'): gear.HATS[n][0]()
-        shot_c = dict(px=84, size=(330, 330), foot=(.5, 1.25), tilt=12, turn=24); out(f'gi_hat_{i:02d}', show=['hat'], **shot_c)
+        shot_c = dict(px=84, size=(330, 400), foot=(.5, 1.03), tilt=12, turn=24); out(f'gi_hat_{i:02d}', show=['hat'], **shot_c)
     return [(f'hat_{i:02d}', lambda i=i, n=n: go(i, n)) for i, n in enumerate(gear.HATS)]
 
 
@@ -100,7 +100,7 @@ def g_pet():
 
 def g_town():
     import town
-    def go(n): town.house(n, FAST or 24); out(f'town_{n}', 120, (700, 860), (.5, .74), town.TILT, town.TURN)
+    def go(n): town.house(n, FAST or 24); out(f'town_{n}', 120, (700, 860), (.5, .66 if n == 'lair' else .74), town.TILT, town.TURN)
     return [(f'town_{n}', lambda n=n: go(n)) for n in town.HOUSES]
 
 
@@ -115,7 +115,7 @@ def g_isle():
 def g_icon():
     import icons
     def go(n):
-        icons.icon(n, FAST or 24); big = n.startswith('chest'); out('icon_' + n, 190 if big else 92, (560, 620) if big else (250, 250), (.5, .58 if big else .5), 20 if big else 14, icons.IC[n][1])
+        icons.icon(n, FAST or 24); big = n.startswith('chest'); out('icon_' + n, 190 if big else 92, (560, 620) if big else (320, 320), (.5, .58 if big else .5), 20 if big else 14, icons.IC[n][1])
     return [('icon_' + n, lambda n=n: go(n)) for n in icons.IC]
 
 

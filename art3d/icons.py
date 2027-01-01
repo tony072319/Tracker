@@ -42,7 +42,7 @@ def chest(k=0, open_=0):
 def sword(c=None, g=None): import gear; gear.ARMS['骑士剑']()
 def swords():
     import gear
-    for s in (-1, 1): group(gear.ARMS['骑士剑'], loc=(s * .62, s * .1, -.62), rot=(0, -s * .72, 0), s=.86)
+    for s in (-1, 1): group(gear.ARMS['骑士剑'], loc=(s * .74, s * .1, -.78), rot=(0, -s * .74, 0), s=1.06)
 
 
 def shield(): P = svg('M-26-24C-14-22-6-26 0-32C6-26 14-22 26-24C28 2 18 22 0 32C-18 22-28 2-26-24Z', 1 / 32); plate(P, GOLD(), .3, .08); plate([(x * .8, y * .8) for x, y in P], M('#4f9fe8', rough=.25, coat=.8), .34, .06); star((0, -.2, .02), .4, M('#ffffff', rough=.3, coat=.6, lo='#cfe0ff'), .4)
@@ -94,10 +94,23 @@ def gear_(n):
     return gear.ARMS[n]
 
 
-def face_(m):  # 心情：主角的脸
-    H_.head()
+def moodface(i):  # 五种心情：很糟 低落 还行 开心 超棒
+    H_.head(); [[D.objects.remove(o) for o in PARTS.pop(n)] for n in list(PARTS) if n.startswith('eye:')]; sf = H_.face_on(); g, v, e = .33, -.06, .185; T_ = M('#7fd4ff', rough=.08, coat=1, lo='#3fa0f0', hi='#d8f6ff')
+    with part('head'):
+        if i in (1, 2): eyes(sf, g, v, e, brow='#6b3550' if i == 2 else None, sets=('ok',))
+        if i == 3: eyes(sf, g, v, e, sets=('happy',)); line(sf, arc(0, -.36, .14, -.1), .027, INK, up=.004, soft=False)
+        if i == 2: line(sf, arc(0, -.37, .1, -.03), .026, INK, up=.004, soft=False)
+        if i == 4:
+            for s in (-1, 1): p, n = sf.at(s * g, v, .03); star(p, .21, M('#ffd23a', rough=.2, coat=.9, emit=.3, lo='#ff9f1f', hi='#fff6a8'), .25, facing(n) @ Euler((PI / 2, 0, 0)).to_matrix())
+            mouth(sf, 0, -.36, .27, sets=('happy',))
+        if i < 2:
+            for s in (-1, 1): line(sf, [(s * (g - .13), v + .33), (s * (g + .17), v + .22)], .03, INK, up=.02, soft=False)
+        if i == 1: line(sf, arc(0, -.45, .11, .075), .026, INK, up=.004, soft=False); p, n = sf.at(.5, -.3, .02); ball(p, (.075, .05, .1), T_)
+        if i == 0:
+            eyes(sf, g, v, e, sets=('hurt',)); mouth(sf, 0, -.42, .24, sets=('fight',))
+            for s in (-1, 1): tube([sf.at(s * (g + .04 + k * .05), v - .1 - k * .16, .0)[0] for k in range(5)], [.06, .085, .09, .1, .06], T_, flat=.5)
     for n in list(PARTS):
-        if n.startswith('eye:') and n != 'eye:' + m: [D.objects.remove(o) for o in PARTS.pop(n)]
+        if n.startswith('eye:'): PARTS.setdefault('head', []).extend(PARTS.pop(n))
     for L in PARTS.values():
         for o in L: o.matrix_world = Matrix.Translation(-(H_.HEAD + Vector((0, 0, .12)))) @ o.matrix_world
 
@@ -105,12 +118,43 @@ def face_(m):  # 心情：主角的脸
 def cub(c): mob(c, 0); keep = ('body', 'eye:fight'); [[D.objects.remove(o) for o in PARTS.pop(n)] for n in list(PARTS) if n not in keep]
 
 
-MOODS = ['happy', 'ok', 'shut', 'dizzy', 'hurt']
+# ── 商店里的奖励 ──────────────────────────────────────────
+def tea():
+    lathe([(.001, -1.0), (.5, -.98), (.56, -.9), (.74, .42), (.74, .5)], M('#e8b078', rough=.15, coat=1, lo='#a8643a', hi='#ffe2b8')); R = random.Random(2); [ball((math.cos(a) * (.5 + (z + 1) * .11), math.sin(a) * (.5 + (z + 1) * .11), z), .11, M('#3b2230', rough=.15, coat=1, grad=0)) for a, z in ((R.uniform(PI * 1.05, PI * 1.95), R.uniform(-.84, -.42)) for _ in range(13))]
+    ring((0, 0, .5), .74, .07, WHITE()); lathe([(.74, .5), (.66, .72), (.36, .84), (.001, .86)], M('#fff6ea', rough=.2, coat=.9, lo='#f0cfd8')); tube([(.06, 0, .6), (.2, -.03, 1.32)], .1, M('#ff6b9a', rough=.3, coat=.8), soft=False); heart((0, -.72, -.1), .25, M('#ff6b8a', rough=.3, coat=.7), .3)
+
+
+def film():
+    P = M('#fff8ea', rough=.5); n = 12
+    for i in range(n): a0, a1 = [(j / n) * 2 * PI for j in (i, i + 1)]; mesh([(math.cos(a) * r, math.sin(a) * r * .8, z) for a in (a0, a1) for r, z in ((.5, -1.0), (.76, .3))], [(0, 1, 3, 2)], M('#ff5b52' if i % 2 else '#fff8ea', rough=.45, coat=.3), smooth=False)
+    R = random.Random(5); C_ = M('#ffe9a0', rough=.6, lo='#ffc24f', hi='#fffdf0'); ball((0, 0, .2), (.7, .56, .3), C_)
+    for i in range(44): a, r = i * 2.4, .72 * math.sqrt((i + .5) / 44); c = Vector((math.cos(a) * r, math.sin(a) * r * .8, .26 + (1 - (r / .72) ** 2) * .42)); [ball(c + Vector((R.uniform(-.09, .09), R.uniform(-.09, .09), R.uniform(-.06, .08))), R.uniform(.11, .15), C_, seg=14) for _ in range(3)]
+
+
+def bowl():
+    lathe([(.001, -.78), (.42, -.78), (.46, -.66), (.5, -.62), (.95, -.1), (1.02, .16), (.95, .18), (.9, .08)], M('#ff5f52', rough=.25, coat=.9, lo='#b02a3a')); ring((0, 0, .16), .98, .05, M('#fff3dc')); lathe([(.92, .08), (.001, .1)], M('#ffc45a', rough=.15, coat=1, lo='#f0963a')); N = M('#ffe7a8', rough=.5, lo='#ffcf6a')
+    for i in range(7): tube([(math.cos(a) * (.2 + i * .07), math.sin(a) * (.2 + i * .07) * .9 + .02, .13 + .05 * math.sin(a * 3 + i)) for a in np.linspace(i, i + 5.2, 26)], .05, N)
+    group(lambda: (ball((0, 0, 0), (.3, .3, .14), WHITE()), ball((0, 0, .09), (.15, .15, .08), M('#ffb52f', rough=.15, coat=1, lo='#ff8a1f'))), loc=(-.42, -.3, .24), rot=(.25, -.1, 0)); [cyl((.34 + i * .18, -.34 + i * .12, .2 + i * .02), .22, .07, M('#ffe0d8', rough=.5), rot=(.5, .1, 0), bev=.02) for i in range(2)]; [cyl((x, y, .22), .09, .06, M('#8fe05a'), rot=(.3, .2, 0), bev=.01) for x, y in ((.05, -.5), (.14, .35), (-.1, .1))]
+    [tube([(.05 + i * .1, .1, .1), (.95 + i * .1, .5, 1.12)], .05, WOOD('#a5633a'), soft=False) for i in (0, 1)]
+
+
+def rest():
+    a = np.linspace(.75, 2 * PI - .75, 30); P = [(math.cos(t) * .95, math.sin(t) * .95) for t in a]; b = np.linspace(2 * PI - 1.12, 1.12, 24); P += [(.42 + math.cos(t) * .78, math.sin(t) * .78) for t in b]
+    plate([(x * math.cos(-.35) - y * math.sin(-.35) + .1, x * math.sin(-.35) + y * math.cos(-.35) + .1) for x, y in P], M('#ffe27a', rough=.25, coat=.8, emit=.2, lo='#ffb23a', hi='#fff8c0'), .4, .12); blend([ball((x, -.3, z), r, M('#eef4ff')) for x, z, r in ((-.5, -.62, .34), (-.05, -.55, .42), (.45, -.62, .36), (.0, -.78, .34))], M('#ffffff', rough=.8, coat=0, lo='#b8c8f8', hi='#ffffff'), .05, 4); [star((x, -.1, z), s, M('#fff3a0', emit=.7), .4) for x, z, s in ((.62, .55, .2), (.28, .12, .13))]
+
+
+def trip():
+    box((0, 0, -.18), (1.5, .78, 1.3), M('#3ab8c8', rough=.3, coat=.7, lo='#17708f'), .2); [box((x, 0, -.18), (.13, .84, 1.36), M('#ffb25c', rough=.4, coat=.5), .05) for x in (-.42, .42)]; tube([(-.3, 0, .44), (-.3, 0, .82), (.3, 0, .82), (.3, 0, .44)], .07, M('#8a5236')); [cyl((x, y, -.9), .12, .14, M(INK, grad=0), rot=(0, PI / 2, 0)) for x in (-.5, .5) for y in (-.2, .2)]; star((0, -.42, -.16), .26, GOLD(), .4); cyl((.58, -.42, .2), .15, .05, M('#ff6b7e'), rot=(PI / 2, 0, 0)); heart((-.6, -.42, -.55), .13, M('#ffe27a'), .3)
+
+
+def flagp(): tube([(-.55, 0, -1.0), (-.55, 0, 1.0)], .08, WOOD('#a5633a'), soft=False); ball((-.55, 0, 1.05), .13, GOLD()); v = [(-.5 + x * 1.35, .12 * math.sin(x * 5), .88 - y * .95 - .1 * math.sin(x * 4)) for y in np.linspace(0, 1, 6) for x in np.linspace(0, 1, 14)]; mesh(v, [(j * 14 + i, j * 14 + i + 1, j * 14 + i + 15, j * 14 + i + 14) for j in range(5) for i in range(13)], M('#ff5b52', rough=.4, coat=.4, lo='#c02a4a')).modifiers.new('s', 'SOLIDIFY').thickness = .05; star((.14, -.16, .36), .24, GOLD(), .3); ball((-.55, 0, -1.0), (.34, .3, .12), M('#8fd65c'))
+
+
 IC = {  # 名字: (怎么捏, 往右转几度)
     'coin': (coin, 18), 'gem': (gem, 14), 'bolt': (bolt, 18), 'sword': (swords, 8), 'shield': (shield, 18), 'heart': (hearty, 16), 'star': (stary, 16), 'crown': (crown, 20), 'cup': (cup_, 14), 'lock': (lock, 22), 'target': (target, 24), 'gift': (gift, 24),
-    'scroll': (scroll, 18), 'map': (map_, 14), 'isle': (island, 0), 'gear': (cogy, 22), 'fire': (flame, 0), 'bag': (bagy, 16), 'clock': (clock, 20), 'crit': (burst, 14), 'mic': (mic, 12), 'paw': (paws, 14), 'glass': (hourglass, 20), 'note': (note_, 24),
+    'scroll': (scroll, 18), 'map': (map_, 14), 'isle': (island, 0), 'gear': (cogy, 22), 'fire': (flame, 0), 'bag': (bagy, 16), 'clock': (clock, 20), 'crit': (burst, 14), 'mic': (mic, 12), 'paw': (paws, 14), 'glass': (hourglass, 20), 'note': (note_, 24), 'tea': (tea, 14), 'film': (film, 16), 'bowl': (bowl, 0), 'rest': (rest, 10), 'trip': (trip, 22), 'flag': (flagp, 6),
     **{f'c{i}': (f, a) for i, (f, a) in enumerate(((c_body, 22), (c_study, 12), (c_work, 20), (c_life, 12), (c_cash, 16), (c_kin, 16)))}, **{f'k{i}': (f, a) for i, (f, a) in enumerate(((k_kick, 10), (k_pages, 10), (k_hammer, 16), (vine, 10), (k_coins, 10), (k_hearts, 12)))}, 'ult': (ult, 10), 'boot': (boot, 0), 'page': (page, -16), 'hammer': (lambda: group(hammer, .8, loc=(0, 0, -.45)), 20), **{f'spin{i}': (coin, a) for i, a in enumerate((35, 62, 84))},
-    **{f'chest{i}': ((lambda i=i: group(chest, i, loc=(0, 0, -.8))), 28) for i in range(4)}, **{f'chest{i}o': ((lambda i=i: group(chest, i, 1, loc=(0, 0, -.95), s=.84)), 28) for i in range(4)}, **{f'm{i}': ((lambda m=m: face_(m)), 14) for i, m in enumerate(MOODS)}}
+    **{f'chest{i}': ((lambda i=i: group(chest, i, loc=(0, 0, -.8))), 28) for i in range(4)}, **{f'chest{i}o': ((lambda i=i: group(chest, i, 1, loc=(0, 0, -.95), s=.84)), 28) for i in range(4)}, **{f'm{i}': ((lambda i=i: moodface(i)), 14) for i in range(5)}}
 TALL = {'chest0', 'chest1', 'chest2', 'chest3'}
 
 
