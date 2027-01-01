@@ -9,11 +9,11 @@ function setBar(el,L){const w=L.x/L.of*100+'%',up=el.dataset.l&&+el.dataset.l<L.
  el.style.width='100%';setTimeout(()=>{el.style.transition='none';el.style.width='0';el.offsetWidth;el.style.transition='';el.style.width=w},420)}
 // 底色跟着月份和白天黑夜走；暗的底上，字换成亮的
 const paint=()=>{const L=LAND[+key().slice(5,7)-1],n=isNight(),r=document.documentElement.style,g=hex(L.g).map((v,i)=>Math.round(n?v*[.34,.36,.62][i]:v)),s='#'+g.map(v=>v.toString(16).padStart(2,'0')).join('');if(r.getPropertyValue('--ground')==s)return;r.setProperty('--ground',s);document.body.classList.toggle('night',n);Battle.repaint()};
-let who='',face0='',pow0=0;
+let who='',face0='',pow0=0,powT=0;
 function renderHead(force){
  if(mode=='wait')return;const at={goal:'goals'}[page]||page,low=['shop','show','home'].includes(at)?'isle':at;$$('#dock [data-ic]').forEach(b=>{const on=b.dataset.do=='go:'+low;b.toggleAttribute('data-on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  $('#demo').hidden=mode!='demo';renderUlt();if(busy&&!force)return;
- const L=T.lv,ids=['#coins','#gems'],r=$('#me').getBoundingClientRect();if(who!=mode){who=mode;ids.forEach(s=>delete $(s).dataset.n)}else if(T.pow>pow0&&!calm&&r.width&&!document.hidden&&page=='today')floatText(r.left+r.width/2,r.bottom+34,'战力 +'+num(T.pow-pow0),'up');pow0=T.pow;
+ const L=T.lv,ids=['#coins','#gems'],e=$('#me b');if(who!=mode){who=mode;ids.forEach(s=>delete $(s).dataset.n)}else if(T.pow>pow0&&!document.hidden&&Date.now()-acted<9000){e.dataset.up='战力 +'+num(T.pow-pow0);clearTimeout(powT);powT=setTimeout(()=>delete e.dataset.up,2200)}pow0=T.pow;
  $('#lvn').textContent=L.l;setBar($('#lvbar'),L);tick_($('#coins'),T.coins);tick_($('#gems'),T.gem);
  $('#me').setAttribute('aria-label',`我家。${titleAt(L.l)}，${L.l} 级，战力 ${T.pow}，再有 ${L.of-L.x} 点升级`);$('#purse').setAttribute('aria-label',`商店。${T.coins} 个金币`);$('#gemc').setAttribute('aria-label',`${T.gem} 颗强化石`);$('#me').toggleAttribute('data-dot',Object.keys(SLOT).some(s=>T.gem>=upCost(up(s))));
  const w=JSON.stringify(worn());if(w!=face0){face0=w;$('#av').innerHTML=kidPic(50,'ok','face')}renderFoe()}
@@ -55,7 +55,7 @@ const ACT={
  mood:([k,i],el)=>setMood(k,+i,el),check:([h,k],el)=>check(h,k,el),pet:([h])=>petPop(h),habit:([h])=>habitPop(h),
  idea:([t])=>{const e=pop.querySelector('[name=t]');e.value=t;e.dispatchEvent(new Event('input',{bubbles:true}));e.focus()},
  unhabit:([h],el)=>{if(!ask1(el))return;put('me/habits',{[h]:{off:1}});closePop();changed();note('送走了。以前打的卡都还算数。',()=>{put('me/habits',{[h]:{off:null}});changed()})},
- newgoal:()=>goalPop(),editgoal:([i])=>goalPop(i),goalmore:([i])=>goalMore(i),gtab:([k])=>{goalTab=k;render(true)},beat:([i])=>winPop(i),win:([i])=>win(i),
+ newgoal:()=>goalPop(),dream:([i])=>goalPop(null,DREAM[i]),editgoal:([i])=>goalPop(i),goalmore:([i])=>goalMore(i),gtab:([k])=>{goalTab=k;render(true)},beat:([i])=>winPop(i),win:([i])=>win(i),
  offgoal:([i])=>{const off=goalOf(i).off;put('goals/'+i,{off:off?null:1});closePop();changed();if(!off)go('goals')},delgoal:([i],el)=>{if(!ask1(el))return;const g=clone(goalOf(i));put('goals/'+i,{t:null});closePop();changed();go('goals');note(`删掉了「${g.t}」。`,()=>{put('goals/'+i,{t:g.t});changed()})},
  step:([g,s],el)=>doStep(g,s,el),stepmenu:([g,s])=>stepPop(g,s),delstep:([g,s])=>{const x=clone(goalOf(g).steps[s]);put('goals/'+g,{steps:{[s]:null}});closePop();changed();note(`删掉了「${x.t}」。`,()=>{put('goals/'+g,{steps:{[s]:x}});changed()})},
  plan:([g,s])=>{const o=goalOf(g),t=o.steps[s].t;addTask(key(),{t,c:o.c,s:Math.max(1,sizeOf(t)),g,p:s});changed();SND.pop();note('放进今天了。')},deladd:([g,a])=>{const x=clone(goalOf(g).adds[a]);put('goals/'+g,{adds:{[a]:null}});changed();note('撤回了这一笔。',()=>{put('goals/'+g,{adds:{[a]:x}});changed()})},
@@ -86,8 +86,8 @@ const tickDay=()=>{if(mode=='wait'||document.hidden)return;const k=key();if(k!=t
 setInterval(tickDay,30000);document.addEventListener('visibilitychange',tickDay);
 let wide0=0;new ResizeObserver(()=>{Battle.size();const w=$('#stage').clientWidth;if(page=='isle'&&mode!='wait'&&w!=wide0)render(true);wide0=w}).observe($('#stage'));
 
-const font=async(name,file)=>{try{const f=new FontFace(name,await(await fetch(file)).arrayBuffer());document.fonts.add(await f.load())}catch{}}; // 像素字。px 是页面自己用到的字，px2 是别的字，页面开了再补
+const font=async(name,file)=>{try{const f=new FontFace(name,await(await fetch(file)).arrayBuffer());document.fonts.add(await f.load())}catch{}}; // 像素字：px 是数字和字母，px2 是页面上用到的汉字
 let fontOk;
 async function ready(){tally();told=null;hush();paint();const i=+key().slice(5,7)-1;want('hero','icons','chest',`land${i+1}far`,`land${i+1}near`,`king${two(i)}`);await fontOk;const first=!shown;if(shown&&shown!=mode&&pop.open)closePop();shown=mode;document.body.classList.add('ready');if(first){const[p,i]=route();go(p,i,true)}changed();Battle.size();Battle.sync();levelUp(1500)}
-function boot(saved){$$('[data-pic]').forEach(e=>e.innerHTML=pic(e.dataset.pic,+e.dataset.size||30));$('#talk .x').innerHTML=CROSS;$('#up').innerHTML=LEFT+'所有目标';fontOk=Promise.race([font('px','assets/px.woff2').then(()=>{font('px2','assets/px2.woff2')}),wait(3500)]);if(saved?.hash)try{location.hash=saved.hash}catch{}connect();micReady();requestAnimationFrame(loop)}
+function boot(saved){$$('[data-pic]').forEach(e=>e.innerHTML=pic(e.dataset.pic,+e.dataset.size||30));$('#talk .x').innerHTML=CROSS;$('#up').innerHTML=LEFT+'所有目标';fontOk=Promise.race([Promise.all([font('px','assets/px.woff2'),font('px2','assets/px2.woff2')]),wait(3500)]);if(saved?.hash)try{location.hash=saved.hash}catch{}connect();micReady();requestAnimationFrame(loop)}
 addEventListener('DOMContentLoaded',()=>{const h=window.claude?.hot;h?.snapshot?.(()=>({hash:location.hash}));h?.ready?h.ready(boot):boot(h?.data)});

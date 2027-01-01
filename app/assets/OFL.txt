@@ -1,9 +1,9 @@
-猫啃珠圆体 (MaokenZhuyuanTi)
+Fusion Pixel Font
+https://github.com/TakWolf/fusion-pixel-font
 
-Copyright 2022-2023 LongZhuTi Project Authors.
-Copyright 2020 The RocknRoll Project Authors (https://github.com/fontworks-fonts/RocknRoll)
+Copyright (c) 2022, TakWolf (https://takwolf.com).
 
-yuanti.woff2 is a subset of this font, converted to WOFF2.
+px.woff2 and px2.woff2 are subsets of this font, in WOFF2 format.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -23,7 +23,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
+fonts, including any derivative works, can be bundled, embedded,
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The

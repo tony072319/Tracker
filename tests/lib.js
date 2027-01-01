@@ -70,6 +70,8 @@ async function run(rooms) {
       open: async () => { await p.goto(URL0 + q); await p.waitForSelector('body.ready'); await p.waitForTimeout(400) },
       idle: () => p.waitForFunction(() => busy === 0 && !Battle.hot(), null, { timeout: 15000 }),
       xp: () => p.evaluate(() => T.xp),
+      // 撤回最近打跑的一只：做完的收成一行，没点开就先点开
+      undo: async () => { if (!(await p.locator('.was').count())) await $('.sum').click(); await $('.was .hit').click() },
       even: async n => { await p.waitForTimeout(700); const got = await p.evaluate(() => [T.xp, T.coins, T.gem]); ok(`${name}：${n}，对得上账`, got, count(await p.evaluate(() => __db))); return got },
       // 把跳出来的都收下：过关、升级开箱、打倒魔王、伙伴变样
       clear: async () => { for (let i = 0; i < 12; i++) { await p.waitForTimeout(700); if (!(await p.locator('#pop[open]').count())) { if (await p.evaluate(() => busy === 0 && !soon.length)) return; continue } for (const q of ['.chest:not([disabled])', '[data-do^=crown]', '.two .x', '[data-do=bonus]', '.two [data-do=shut]']) if (await p.locator('#pop ' + q).count()) { await $('#pop ' + q).click(); if (q[0] === '.' && q[1] === 'c') await p.waitForSelector('#pop .two .x'); break } } },

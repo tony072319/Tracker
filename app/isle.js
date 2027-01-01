@@ -25,7 +25,7 @@ function pIsle(){
  const A=[],K=T.king,i0=K.i,open=foes_(),put_=(y,html)=>A.push([y,html]),hot=c=>!T.area[c].l;
  want('town','isle'+seasonOf(),'sea',`king${two(i0)}`);
  CAT.forEach((c,i)=>{const[x,y]=SPOT['p'+i],l=T.area[i].l,s=x<0?1:-1;put_(y,stand(form(l)?`town_p${i}${form(l)}`:'town_p00',x,y,'button','bld',`type="button" data-do="area:${i}" aria-label="${c.p}，${l?l+' 级':'还没动工'}"`));
-  if(l)put_(-50,pin(x,y-1.15,`${c.p} ${l}${grew[i]?`<u>+${grew[i]}</u>`:''}`,'tag'));
+  put_(-50,pin(x,y-1.15,l?`${c.p} ${l}${grew[i]?`<u>+${grew[i]}</u>`:''}`:c.p,l?'tag':'tag lot')); // 还没盖的，写着以后盖什么
   const F=open.filter(([,q])=>(q.c??3)==i).slice(0,2);if(F.length)want('mob'+i);F.forEach(([id,q,k],j)=>put_(y-.9-j*.01,stand(`mob_${i}${q.s||0}_fight@s`,x+s*(1.5+j*1.1),y-.8-j*.75,'button','hopper',`type="button" data-n="${j}" data-do="mob:${k||key()}:${id}" aria-label="${esc(q.t)}"`)));
   habits().filter(([,o])=>o.c==i).slice(0,2).forEach(([h,o],j)=>{want('pet'+o.i);put_(y-.8-j*.01,stand(`pet_${o.i}${T.habit[h].f}_${awake(h)?'ok':'shut'}@s`,x-s*(1.35+j*.2),y-1+j*.95,'button',awake(h)?'hopper slow':'',`type="button" data-do="pet:${h}" aria-label="${esc(o.t)}"`))});
   fighting().filter(([,g])=>g.c==i).slice(0,1).forEach(([id,g])=>{want('guard'+g.c);put_(y-.2,stand(`guard_${g.c}${g.pal||0}_fight@s`,x+s*2.1,y+.75,'button','bld',`type="button" data-do="goal:${id}" aria-label="目标「${esc(g.t)}」，${bossOf(g).n}"`))})});

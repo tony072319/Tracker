@@ -1,8 +1,8 @@
 # 打怪日记
 
-一个人用的每日记录，做成 Q 版 3D 打怪升级游戏。正式版在 `app/`，放在 Claude 里用，存档也在那边。
+一个人用的每日记录，做成像素画的打怪升级游戏。正式版在 `app/`，放在 Claude 里用，存档也在那边。
 
-- **今天**：每件要做的事是场上的一只小怪。做完点一下，放一个招式把它打飞，也打在这个月的魔王身上，掉经验、金币、强化石。
+- **今天**：上面是一条路，下面是今天的清单，每件事是一只拦路的小怪。做完打个勾，放一个招式把它打飞，也打在这个月的魔王身上，掉经验、金币、强化石。
 - **魔王**：一个月一只，一共十二只，占着十二片地方。有血量和等级，打倒了拿走它的武器，它会更壮地爬起来；月底没打倒，它就溜了，不扣东西。
 - **战力**：武器加攻击，帽子加暴击，背饰加大招。升级开箱子，石头拿去强化。做事攒能量，攒满放一次大招。
 - **伙伴**：一个习惯养一只，打一次卡它就冲上去帮你打一下，到 5 级、10 级变样子。不在的时候，醒着的伙伴会替你捡金币。
@@ -33,12 +33,12 @@ python3 -m http.server --directory app
 | `app/isle.js` | 小岛：房子、路、羁绊、岛上住着谁 |
 | `app/pages.js`、`app/forms.js` | 每一页、每个小窗长什么样 |
 | `app/store.js` | 存档和示例内容 |
-| `app/art.js`、`app/sprites.js` | 怎么从大图里取出一张小图。`sprites.js` 是自动写出来的，别手改 |
-| `app/style.css` | 颜色、按钮、排版 |
+| `app/art.js`、`app/sprites.js` | 怎么从大图里取出一张小图，主角怎么拼起来变成像素。`sprites.js` 是自动写出来的，别手改 |
+| `app/style.css` | 颜色、按钮、排版。`--p` 是一格像素多大，所有的边都是它的整数倍 |
 
 ## 美术
 
-角色、怪、房子、地图、图标都是自己用 Blender 搭的，源文件在 `art3d/`，全是代码，没有用别人的模型和图片。
+角色、怪、房子、地图、图标都是自己做的：先用 Blender 搭出立体的样子，再缩成像素画，收颜色、描边。源文件在 `art3d/`，全是代码，没有用别人的模型和图片。
 
 | 文件 | 画什么 |
 | --- | --- |
@@ -46,10 +46,12 @@ python3 -m http.server --directory app
 | `mobs.py`、`kings.py`、`guards.py`、`pets.py` | 小怪、十二只魔王、守目标的大怪、伙伴 |
 | `town.py`、`isle.py`、`lands.py`、`props.py` | 房子、小岛四季、十二片战场 |
 | `icons.py` | 图标 |
-| `build.py`、`pack.py` | 出图；调色、描边、拼成大图，写出 `app/art/` 和 `app/sprites.js` |
+| `build.py`、`pack.py` | 出图；调色、描边、拼成大图，放在 `art3d/sheets/` |
+| `pixel.py` | 把大图变成像素画，写出 `app/art/` 和 `app/sprites.js` |
+| `font.py` | 从整套像素字里只挑页面用到的，写出 `app/assets/` |
 | `cover.js` | 封面图，直接用页面里的角色摆的 |
 
-重新出图要装 Python 的 `bpy`、`numpy`、`Pillow`，再跑 `build.py` 和 `pack.py`，每个文件开头写着怎么用。
+重新出图要装 Python 的 `bpy`、`numpy`、`Pillow`，再依次跑 `build.py`、`pack.py`、`pixel.py`；换字体要装 `fonttools`、`brotli`。每个文件开头写着怎么用。
 
 ## 存档
 
@@ -84,4 +86,4 @@ node tests/say.js
 
 ## 字体
 
-猫啃珠圆体，SIL Open Font License 1.1，见 `app/assets/OFL.txt`。`yuanti.woff2` 是常用字，先加载；`yuanti2.woff2` 是不常用的字，页面开了再补。
+标题和数字用缝合像素字体（Fusion Pixel Font），SIL Open Font License 1.1，见 `app/assets/OFL.txt`。正文和你自己写的字用手机自带的字，小了才看得清。页面上的字改了以后，跑一次 `python3 art3d/font.py`。

@@ -13,7 +13,8 @@ const queue={},sending={},recent={},recentT={},busyDoc={},server={};let retry=0;
 const KEEP='dagui.unsaved',MINE='dagui.mine',mem={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-function put(path,patch){patch=clone(patch);docs[path]=merge(docs[path]||{},patch);if(mode!='mine')return;queue[path]=merge(queue[path]||{},patch);hold();setState('saving');clearTimeout(put.t);put.t=setTimeout(flushAll,250)}
+let acted=0; // 上一次自己动手是什么时候
+function put(path,patch){acted=Date.now();patch=clone(patch);docs[path]=merge(docs[path]||{},patch);if(mode!='mine')return;queue[path]=merge(queue[path]||{},patch);hold();setState('saving');clearTimeout(put.t);put.t=setTimeout(flushAll,250)}
 const putDay=(k,patch)=>put('months/'+k.slice(0,7),{d:{[k.slice(8)]:patch}});
 const hold=()=>{const a={};for(const p of new Set([...Object.keys(sending),...Object.keys(queue)]))a[p]=merge(sending[p]||{},queue[p]||{});mem.set(KEEP,Object.keys(a).length?JSON.stringify(a):null)}; // 没送出去的先记在这台设备上，断网也不丢
 const flushAll=()=>{for(const p in queue)flush(p)};
@@ -61,9 +62,9 @@ function demo(){
  const POOL=[['跑步 3 公里',0,1],['拉伸 15 分钟',0,0],['散步半小时',0,0],['背 20 个单词',1,0],['看书 30 页',1,1],['听一节课',1,1],['回完邮件',2,0],['开周会',2,0],['写周报',2,1],['改完初稿',2,2],['整理报销单',2,1],['买菜做饭',3,1],['拖地',3,0],['给花浇水',3,0],['对一下账单',4,0],['交房租',4,0],['给家里打电话',5,0],['陪妈妈去医院',5,2],['和朋友吃饭',3,1]];
  const NOTES=['跑到第二公里就不想跑了，还是跑完了。','初稿终于交出去了。','今天很累，散了个步，也算数。','好久没见老朋友，聊到店里打烊。','第一次一口气看完三十页。','下雨，在家待着也挺好。','楼下的豆浆今天是热的，开心。'];
  const day=k=>(((D['months/'+monOf(k)]??={}).d??={})[k.slice(8)]??={});
- for(let n=74;n>0;n--){const k=shift(t,-n),r=i=>hash(n,i),d=day(k);if(r(0)>.12){d.k={};const used={};for(let i=0,m=2+(r(1)*3.4|0);i<m;i++){let p=r(i+5)*POOL.length|0;while(used[p])p=(p+5)%POOL.length;used[p]=1;const[a,c,s]=POOL[p];d.k['t'+i]={t:a,c,s,o:i,a:i==m-1&&r(3)<.13?null:two(8+i*3)+':'+two(10+(r(i+30)*49|0))}}}
+ for(let n=74;n>0;n--){const k=shift(t,-n),r=i=>hash(n,i),d=day(k);if(r(0)>.12){d.k={};const used={};for(let i=0,m=2+(r(1)*3.4|0);i<m;i++){let p=r(i+5)*POOL.length|0;while(used[p])p=(p+5)%POOL.length;used[p]=1;const[a,c,s]=POOL[p];d.k[n+'t'+i]={t:a,c,s,o:i,a:i==m-1&&r(3)<.13?null:two(8+i*3)+':'+two(10+(r(i+30)*49|0))}}}
   d.h={};if(n<60&&r(11)<.5)d.h.h1=1;if(r(12)<.46)d.h.h2=1;if(r(13)<.74)d.h.h3=1;if(n<12&&r(14)<.6)d.h.h4=1;if(r(15)<.7)d.m=[3,3,4,2,3,1,4,2,3,0][r(16)*10|0];if(r(17)<.3)d.n=NOTES[r(18)*NOTES.length|0];
-  if(n==1){d.h={h1:1,h2:1,h3:1,h4:1};d.k={t0:{t:'写周报',c:2,s:1,o:0,a:'17:20'},t1:{t:'跑步 3 公里',c:0,s:1,o:1,a:'19:05'},t2:{t:'把冬天的衣服拿出来',c:3,s:0,o:2}}}
+  if(n==1){d.h={h1:1,h2:1,h3:1,h4:1};d.k={y0:{t:'写周报',c:2,s:1,o:0,a:'17:20'},y1:{t:'跑步 3 公里',c:0,s:1,o:1,a:'19:05'},y2:{t:'把冬天的衣服拿出来',c:3,s:0,o:2}}}
   const L=live(d.k);if(L.length>2&&L.every(([,q])=>q.a))d.f=1}
  Object.assign(day(t),{k:{t1:{t:'早起，七点下床',c:0,s:0,o:1,a:'07:02'},t2:{t:'订机票',c:3,s:1,o:2,g:'g1',p:'s3'},t3:{t:'写完项目方案',c:2,s:2,o:3},t4:{t:'听力做两篇',c:1,s:1,o:4,g:'g3'},t5:{t:'给妈妈打电话',c:5,s:0,o:5}},h:{h3:1}});
  day(shift(t,1)).k={n1:{t:'取快递',c:3,s:0,o:1},n2:{t:'约牙医',c:0,s:0,o:2}};

@@ -19,7 +19,7 @@ function mobPop(n,k){const q=dayOf(k).k?.[n];if(!q?.t||q.a)return;const s=q.s||0
 
 // ── 魔王 ─────────────────────────────────────────────────
 function kingPop(m=monOf(key())){const i=+m.slice(5)-1,q=KING[i],F=fate(m),K=F.K,g=SPOIL[i],on=F.s=='on',by=T.by[m]||[],top=Math.max(1,...by);
- openPop(`${head(`${i+1} 月的魔王`)}<div class="arena" style="${landCss(i)}">${pic('king:'+i,112,F.s=='won'?'dizzy':on?'fight':'ok')}</div><h2>${q.n}${K&&on?` ${K.lv-(K.out?3:0)} 级`:''}</h2><p class="soft">占着${LAND[i].n}。${q.d}。</p>
+ openPop(`${head(`${i+1} 月的魔王`)}<div class="arena" style="${landCss(i)}">${pic('king:'+i,120,F.s=='won'?'dizzy':on?'fight':'ok')}</div><h2>${q.n}${K&&on?` ${K.lv-(K.out?3:0)} 级`:''}</h2><p class="soft">占着${LAND[i].n}。${q.d}。</p>
  ${on?`<div class="kinghp">${bar(K.out?0:K.left/K.max,'hp')}<b>${num(K.out?0:K.left)} / ${num(K.out?K.old:K.max)}</b></div>${K.r?`<p class="soft">这个月已经打倒 ${K.r} 次，它越爬起来越壮。</p>`:''}`:`<p class="fate ${F.s}">${F.t}</p>`}
  ${K?.dmg?field(on?'这个月谁打得多':'那个月谁打得多',`<ul class="by">${[...CAT.map((c,j)=>[c.k,'skill:'+j,by[j],'c'+j]),['大招','ic:ult',by[6],'']].filter(r=>r[2]).sort((a,b)=>b[2]-a[2]).map(([n,p,w,c])=>`<li class="${c}">${pic(p,30)}<span>${n}</span>${bar(w/top)}<b>${num(w)}</b></li>`).join('')}</ul>`):''}
  <div class="card4 r3"><span class="frame">${pic('gear:'+g,48)}</span><span><small>${has(g)?'已经抢到它的武器':'打倒它，拿走它的武器'}</small><b>${g}</b><em>传说，攻击 +${SLOT.hold.base[3]}%</em></span></div><p class="soft">${on?'做完一件事就打它一下。月底没打倒也没关系，它溜走，换下一只来。':''}</p><div class="two">${btn('shut','好','big')}</div>`,'kingp')}
@@ -42,7 +42,7 @@ function habitPop(h){const o=h?docs['me/habits'][h]:{t:'',c:0,i:0},used=habits()
   if(h)put('me/habits',{[h]:{t,c:+f.c,i:+f.i}});else addHabit(t,f.c,+f.i);closePop();changed();if(!h){SND.open();note(`${PET[+f.i].f[0]}来了。打一次卡，它就帮你打一下。`);Battle.hopAll()}})}
 
 // ── 目标、一步 ─────────────────────────────────────────────
-function goalPop(id){const g=id?goalOf(id):{t:'',c:3,kind:'step',due:dueDefault()},H=habits();
+function goalPop(id,say){const g=id?goalOf(id):{t:say?.[0]||'',c:say?.[1]??3,kind:'step',due:dueDefault(),...say?.[2]},H=habits();
  openPop(`${head(id?'改目标':'定一个目标')}<form class="gf" data-new="${id?'':1}">${field('想做成什么',input('t',g.t,'required maxlength="40" placeholder="年底回头看，会高兴的那种"'))}${field('哪一类，来哪只大怪',`<div class="chips bossy" role="radiogroup">${CAT.map((c,i)=>`<label class="c${i}"><input type="radio" name="c" value="${i}" ${i==g.c?'checked':''}><span>${pic('boss:'+i,62)}${c.n}</span></label>`).join('')}</div>`)}
  ${id?'':field('怎么算打赢',chips('kind',[['step','一步一步走完'],['num','攒到一个数']],g.kind,'duo'))}
  ${id?'':`<div class="fd on-step"><b>分几步，一行一步，也可以先空着</b><textarea name="steps" rows="4" placeholder="定下去哪，哪几天&#10;办好签证&#10;订机票"></textarea>${btn('splitform','让 Claude 帮我分步','plain')}</div>`}
@@ -66,7 +66,7 @@ function rewardPop(r){const o=r?shopDoc().rewards[r]:{t:'',p:''},a=daily();
 // ── 小岛上的一栋房子：什么让它长高，它让什么变强，旁边连着谁 ─────────────────────
 function areaPop(i){const a=T.area[i],c=CAT[i],s=form(a.l),next=FORM[s],rec=[];for(let d=0;d<60&&rec.length<4;d++){const k=shift(key(),-d);for(const[,q]of tasksOf(k))if(q.a&&q.c==i&&rec.length<4)rec.push([k,q])}
  const todo=foes_().filter(([,q])=>(q.c??3)==i).slice(0,3),mates=habits().filter(([,o])=>o.c==i),F=fighting().filter(([,g])=>g.c==i),ties=TIE.map((t,j)=>[t,j]).filter(([t])=>t.a==i||t.b==i),small=Math.max(1,Math.ceil((a.of-a.x)/SIZE[1].x)),y=pop.open&&pop.dataset.live=='area:'+i?pop.scrollTop:0;
- openPop(`${head(s?c.p:c.n+'的空地')}<div class="plot">${pic(`place:${i}:${a.l}`,112)}</div>${s?`<p class="mid"><b>${a.l} 级</b></p>`:''}${bar(a.x/a.of)}<p class="mid">再做 ${small} 件「${c.n}」的正事，升到 ${a.l+1} 级${next?`；${next} 级${s?'盖得更大，招式也升一式':'动工'}`:''}。</p>
+ openPop(`${head(s?c.p:c.n+'的空地')}<div class="plot">${pic(`place:${i}:${a.l}`,s?112:74)}</div>${s?`<p class="mid"><b>${a.l} 级</b></p>`:''}${bar(a.x/a.of)}<p class="mid">再做 ${small} 件「${c.n}」的正事，升到 ${a.l+1} 级${next?`；${next} 级${s?'盖得更大，招式也升一式':'动工'}`:''}。</p>
  <div class="gain2"><span class="from">${pic('tool:'+i,48)}<small>做${c.n}的事</small></span>${RIGHT}<span>${pic(`place:${i}:${Math.max(1,a.l)}`,48)}<small>${c.p}长高</small></span>${RIGHT}<span>${pic('skill:'+i,48)}<small>${c.k} +${pct(skill(i)-1)}</small></span></div>
  ${field('和旁边连着',`<ul class="ties">${ties.map(([,j])=>tieCard(j)).join('')}</ul>`)}
  ${todo.length?field('没做完的，做了它就长',`<ul class="tasks">${todo.map(([n,q,k])=>taskRow(k||key(),[n,q])).join('')}</ul>`):''}
