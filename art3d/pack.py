@@ -1,5 +1,5 @@
-"""拼图。把 build.py 出的图调色、描边、裁边、拼成大图，写成 app/art/*.webp，再写一份对照表 app/sprites.js。
-pack.py 原图目录 地图目录 app目录 [只拼名字里带这个的]
+"""拼图。把 build.py 出的图调色、描边、裁边、拼成大图，写成 sheets/*.webp，再写一份对照表 sheets/at.json。
+pack.py 原图目录 地图目录 sheets目录 [只拼名字里带这个的]，然后跑 pixel.py 变成像素
 对照表里每张图是 [哪个文件, x, y, 宽, 高, 左上角离原点多远 ox, oy, 一格几个像素]。"""
 import sys, os, re, json, glob
 from multiprocessing import Pool
@@ -55,19 +55,19 @@ def pack(S, pad=3):
 
 def sheet(job):
     """一张大图：名字、里面有哪些"""
-    f, L, q = job; im, at = pack([one(j) for j in L]); Image.fromarray(im, 'RGBA').save(f'{A}/art/{f}.webp', quality=q, alpha_quality=92, method=6)
-    return f, at, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/art/{f}.webp')
+    f, L, q = job; im, at = pack([one(j) for j in L]); Image.fromarray(im, 'RGBA').save(f'{A}/{f}.webp', quality=q, alpha_quality=92, method=6)
+    return f, at, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/{f}.webp')
 
 
 def land(job):
     f, src = job; im = pop(load(src), 1.1, 1.04); im[im[..., 3] == 0] = 0; im = (np.clip(im, 0, 1) * 255 + .5).astype('uint8')
-    Image.fromarray(im, 'RGBA').save(f'{A}/art/{f}.webp', quality=82, alpha_quality=88, method=6); return f, None, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/art/{f}.webp')
+    Image.fromarray(im, 'RGBA').save(f'{A}/{f}.webp', quality=82, alpha_quality=88, method=6); return f, None, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/{f}.webp')
 
 
 def isle(job):
     f, n = job; J = json.load(open(f'{R}/{n}.json')); k = 84 / J['px']; im, kx, ky = fit(load(f'{R}/{n}.png'), k); im = (np.clip(pop(im, 1.1, 1.04), 0, 1) * 255 + .5).astype('uint8'); im[im[..., 3] == 0] = 0
-    Image.fromarray(im, 'RGBA').save(f'{A}/art/{f}.webp', quality=82, alpha_quality=88, method=6)
-    return f, {n: [0, 0, im.shape[1], im.shape[0], round(-J['o'][0] * kx, 1), round(-J['o'][1] * ky, 1), 84]}, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/art/{f}.webp')
+    Image.fromarray(im, 'RGBA').save(f'{A}/{f}.webp', quality=82, alpha_quality=88, method=6)
+    return f, {n: [0, 0, im.shape[1], im.shape[0], round(-J['o'][0] * kx, 1), round(-J['o'][1] * ky, 1), 84]}, [im.shape[1], im.shape[0]], os.path.getsize(f'{A}/{f}.webp')
 
 
 def go(j): return dict(sheet=sheet, land=land, isle=isle)[j[0]](j[1])
@@ -75,7 +75,7 @@ def go(j): return dict(sheet=sheet, land=land, isle=isle)[j[0]](j[1])
 
 if __name__ == '__main__':
     R, M, A = sys.argv[1:4]; only = sys.argv[4].split(',') if len(sys.argv) > 4 else ['']
-    os.makedirs(f'{A}/art', exist_ok=True); N = sorted(os.path.basename(p)[:-4] for p in glob.glob(f'{R}/*.png')); J = []
+    os.makedirs(A, exist_ok=True); N = sorted(os.path.basename(p)[:-4] for p in glob.glob(f'{R}/*.png')); J = []
     def put(f, names, kind, px=0, q=84): names and J.append(('sheet', (f, [(n, kind, px or LOOK[kind][0]) for n in names], q)))
     has = lambda p: [n for n in N if re.fullmatch(p, n)]
     put('hero', has('hero_.*'), 'hero', q=86)
@@ -88,8 +88,8 @@ if __name__ == '__main__':
     for n in has('town_.*'): put(n, [n], 'town')
     put('icons', has(r'icon_(?!chest).*'), 'icon', q=86); put('chest', has('icon_chest.*'), 'chest')
     J += [('isle', (n.replace('_', ''), n)) for n in has(r'isle_\d')]; J += [('land', (f'land{i}{k}', p)) for i in range(1, 13) for k in ('far', 'near') for p in [f'{M}/land{i}{k}.png'] if os.path.exists(p)]
-    J = [j for j in J if any(o in j[1][0] for o in only)]; out = f'{A}/sprites.js'; old = json.loads(re.search(r'SHEET=(\{.*\});', open(out).read()).group(1)) if os.path.exists(out) else {}
+    J = [j for j in J if any(o in j[1][0] for o in only)]; out = f'{A}/at.json'; old = json.load(open(out)) if os.path.exists(out) else {}
     with Pool(4) as P: res = P.map(go, J, 1)
     for f, at, size, b in res: old[f] = dict(s=size, **({'at': at} if at else {})); print(f'{f:10} {size[0]}x{size[1]} {b // 1024} KB')
-    open(out, 'w').write("'use strict';\n// 图在哪：art3d/pack.py 写出来的，别手改。每张大图 s 是尺寸，at 里是 名字:[x, y, 宽, 高, 左上角离原点 ox, oy, 一格几个像素]\nconst SHEET=" + json.dumps(old, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    open(out, 'w').write(json.dumps(old, ensure_ascii=False, separators=(',', ':')) + '\n')
     print('一共', sum(r[3] for r in res) // 1024, 'KB')

@@ -2,7 +2,10 @@
 // 小零件：声音、飘字、弹窗、底部提示、表单。
 
 const fill=(el,html)=>{el.innerHTML=html};
-const MIC='<svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4.500 11.500a7.500 7.500 0 0 0 15 0M12 19v3"/></svg>';
+// 小符号，一格一格画的，颜色跟着字走
+const px=(w,h,d,c='')=>`<svg class="px ${c}" viewBox="0 0 ${w} ${h}" style="--w:${w};--t:${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+const TICK=px(14,10,'M0 4h3v1h1v1h1v1h1V6h1V5h1V4h1V3h1V2h1V1h1V0h2v3h-1v1h-1v1h-1v1h-1v1H9v1H8v1H7v1H4V9H3V8H2V7H1V6H0z'),CROSS=px(9,9,'M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z'),PLUS=px(10,10,'M4 0h2v4h4v2H6v4H4V6H0V4h4z'),DOTS=px(11,3,'M0 0h3v3H0zM4 0h3v3H4zM8 0h3v3H8z');
+const CHEV='M4 0h2v2H5v1H4v1H3v1H2v1h1v1h1v1h1v1h1v2H4v-1H3V9H2V8H1V7H0V4h1V3h1V2h1V1h1z',LEFT=px(6,11,CHEV),RIGHT=px(6,11,CHEV,'r'),DOWN=px(6,11,CHEV,'d'),STAR=px(7,7,'M3 0h1v2h3v1H6v1H5v1h1v2H4V6H3v1H1V5h1V4H1V3H0V2h3z'),HEART='M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z';
 
 // ── 声音，全是现合成的 ──────────────────────────────────────────
 let AC=null,mute=mem.get('dagui.mute')=='1',NB=null;
@@ -18,10 +21,10 @@ const SND={tap:()=>beep([[520,0,.06]]),pop:()=>beep([[300,0,.13,880],[1040,.11,.
  win:()=>beep([[523,0,.13],[523,.14,.07],[523,.22,.07],[698,.3,.16],[784,.46,.16],[1047,.62,.55],[659,.62,.55],[1319,.64,.5]],'triangle',.075),ult:()=>{beep([[110,0,.9,520]],'sawtooth',.05);hiss(0,.9,300,3600,.22);beep([[784,.9,.1],[1175,.95,.3]])}};
 
 const layer=()=>[talk,pop].find(d=>d.open)||document.body; // 弹窗开着的时候，飘字画在弹窗里才看得见
-function floatText(x,y,text,cls=''){const e=document.createElement('b');e.className='float '+cls;e.textContent=text;const w=16+[...text].length*10;e.style.left=clamp(x,w,innerWidth-w)+'px';e.style.top=y+'px';e.setAttribute('aria-hidden','true');layer().append(e);e.animate(calm?[{opacity:1},{opacity:0}]:[{transform:'translate(-50%,0) scale(.4)'},{transform:'translate(-50%,-24px) scale(1.25)',offset:.2},{transform:'translate(-50%,-30px) scale(1)',offset:.35},{transform:'translate(-50%,-38px) scale(1)',offset:.75,opacity:1},{transform:'translate(-50%,-52px) scale(1)',opacity:0}],{duration:1200,easing:'ease-out'}).onfinish=()=>e.remove()}
+function floatText(x,y,text,cls=''){const e=document.createElement('b');e.className='float '+cls;e.textContent=text;const w=16+[...text].length*11;e.style.left=clamp(x,w,innerWidth-w)+'px';e.style.top=y+'px';e.setAttribute('aria-hidden','true');layer().append(e);const at=(d,o,t)=>({transform:`translate(-50%,${d}px)`,opacity:o,offset:t});e.animate(calm?[{opacity:1},{opacity:0}]:[at(0,1,0),at(-30,1,.16),at(-26,1,.24),at(-30,1,.8),at(-38,0,1)],{duration:1200}).onfinish=()=>e.remove()}
 const floatAt=(el,text,cls)=>{const r=el?.getBoundingClientRect?.();if(r?.width)floatText(r.left+r.width/2,r.top+4,text,cls)};
-function fly(from,x,y,html){if(calm||!from?.width)return Promise.resolve();const e=document.createElement('div');e.className='fly';fill(e,html);layer().append(e);const x0=from.left+from.width/2,y0=from.top+from.height/2,to=(X,Y,s,r)=>`translate(${X}px,${Y}px) translate(-50%,-50%) rotate(${r}deg) scale(${s})`;
- return e.animate([{transform:to(x0,y0,1,0),easing:'ease-in'},{transform:to((x0*2+x)/3,(y0*2+y)/3-16,1.15,60),offset:.45,easing:'ease-in'},{transform:to(x,y,.7,200)}],{duration:430+Math.random()*120}).finished.then(()=>e.remove(),()=>e.remove())}
+function fly(from,x,y,html){if(calm||!from?.width)return Promise.resolve();const e=document.createElement('div');e.className='fly';fill(e,html);layer().append(e);const x0=from.left+from.width/2,y0=from.top+from.height/2,to=(X,Y)=>`translate(${X}px,${Y}px) translate(-50%,-50%)`;
+ return e.animate([{transform:to(x0,y0),easing:'ease-in'},{transform:to((x0*2+x)/3,(y0*2+y)/3-16),offset:.45,easing:'ease-in'},{transform:to(x,y)}],{duration:430+Math.random()*120}).finished.then(()=>e.remove(),()=>e.remove())}
 
 // ── 底部提示，能带一个撤回 ───────────────────────────────────────
 const toast=$('#toast');let toastT=0;
@@ -36,12 +39,12 @@ pop.addEventListener('click',e=>{if(e.target===pop&&pop._down===pop&&!pop.classL
 pop.addEventListener('cancel',e=>{if(pop.classList.contains('must'))e.preventDefault()});
 pop.addEventListener('close',()=>{if(toast.parentNode==pop)document.body.append(toast);if(pop.classList.contains('must'))pop.showModal();else if(soon.length)setTimeout(()=>soon.shift()?.(),250);else levelUp(300)});
 pop.addEventListener('submit',e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));onForm?.(f,e.target)});
-const head=t=>`<div class="dh"><h2>${t}</h2><button type="button" class="x" aria-label="关掉">×</button></div>`;
+const head=(t,cls='')=>`<div class="dh"><h2 class="${cls}">${t}</h2><button type="button" class="x" aria-label="关掉">${CROSS}</button></div>`; // cls 写 u：你自己写的字，用平常的字体
 // 表单里的一排选项、一个格子
 const chips=(name,list,on,cls='')=>`<div class="chips ${cls}" role="radiogroup">${list.map(([v,html,cls=''])=>`<label class="${cls}"><input type="radio" name="${name}" value="${esc(v)}" ${String(v)==String(on)?'checked':''}><span>${html}</span></label>`).join('')}</div>`;
 const field=(label,html,cls='')=>`<div class="fd ${cls}"><b>${label}</b>${html.replace(/<(input|textarea|select)(?![^>]*(?:aria-label|type="(?:radio|checkbox)"))/g,`<$1 aria-label="${label.replace(/<[^>]*>/g,'')}"`)}</div>`;
 const catChips=on=>chips('c',CAT.map((c,i)=>[i,pic('tool:'+i,30)+c.n,'c'+i]),on),sizeChips=on=>chips('s',SIZE.map((s,i)=>[i,`<b>${s.n}</b><small>+${s.x} 经验</small>`]),on,'tall');
 const bar=(p,cls='')=>`<span class="bar ${cls}"><i style="width:${(clamp(p)*100).toFixed(1)}%"></i></span>`;
-const hearts=(left,max)=>max>10?bar(left/max,'hp'):`<span class="hearts" role="img" aria-label="还剩 ${left} 颗心，一共 ${max} 颗">${Array.from({length:max},(_,i)=>`<svg viewBox="0 0 24 22" class="${i<left?'':'gone'}"><path d="M12 20C-1 11 0 2 6.500 2C9.500 2 11.300 4 12 6C12.700 4 14.500 2 17.500 2C24 2 25 11 12 20Z"/></svg>`).join('')}</span>`;
+const hearts=(left,max)=>max>10?bar(left/max,'hp'):`<span class="hearts" role="img" aria-label="还剩 ${left} 颗心，一共 ${max} 颗">${Array.from({length:max},(_,i)=>px(9,8,HEART,i<left?'':'gone')).join('')}</span>`;
 const hpBar=(id,g)=>g.kind=='step'&&!G(id).empty?hearts(G(id).left,G(id).max):bar(hp(id),'hp');
-const starRow=n=>`<i class="st" style="--w:${[0,33.4,66.7,100][n]}%"></i>`; // 三颗小星
+const starRow=(n,all)=>`<i class="st">${[0,1,2].map(i=>i<n?STAR:all?STAR.replace('px ','px dim'):'').join('')}</i>`; // 小星星。all：没拿到的也画出来，暗着

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>打怪日记</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta name="claude:search" content="个人的每日记录，做成 Q 版 3D 打怪升级游戏。今天要做的事是场上的小怪，做完一件就放一个招式打飞它，顺便打在这个月的魔王身上，掉经验、金币、强化石。想坚持的习惯养成会长大、会上场的伙伴，年度目标是守着奖励的大怪。有战力、装备、强化、大招、十二章关卡日历、六栋房子互相连着羁绊的小岛、自己定价的奖励商店、心情日记，加内容可以用说的。">
+<meta name="claude:search" content="个人的每日记录，做成像素画的打怪升级游戏。一路打怪：今天要做的每件事是一只拦路的怪，勾掉一件就打跑一只，也打在这个月的魔王身上，掉经验、金币、强化石。想坚持的习惯养成会长大、会上场的伙伴，今年的目标有大怪守着。有战力、装备、强化、大招、十二章日历、会长出房子的小岛、自己定价的奖励商店、心情日记，加内容可以用说的。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="style.css">
 <script src="rules.js" defer></script>
@@ -26,56 +26,44 @@
 <p id="wait" role="status">正在打开…</p>
 
 <div id="app">
-  <header id="hd">
-    <button type="button" id="me" data-do="go:home">
-      <span id="av" aria-hidden="true"></span><b id="lvn" class="lv"></b>
-      <span class="hb"><span><b id="lvt"></b><em><i data-pic="ic:sword" data-size="18"></i><span id="pow"></span></em></span><span class="bar"><i id="lvbar"></i></span></span>
-    </button>
-    <nav id="nav" aria-label="去哪一页">
-      <button type="button" data-do="go:today">今天</button>
-      <button type="button" data-do="go:goals">目标</button>
-      <button type="button" data-do="go:cal">日历</button>
-      <button type="button" data-do="go:isle">小岛</button>
-      <button type="button" data-do="go:shop">商店</button>
-      <button type="button" data-do="go:show">陈列馆</button>
-    </nav>
-    <button type="button" id="purse" data-do="go:shop"><span><i data-pic="ic:coin" data-size="21"></i><b id="coins"></b></span><span><i data-pic="ic:gem" data-size="21"></i><b id="gems"></b></span></button>
-    <button type="button" id="talkb" class="big" data-do="talk"><i data-pic="ic:mic" data-size="28"></i>说一句</button>
-    <button type="button" id="cog" data-do="set" aria-label="设置"><i data-pic="ic:gear" data-size="34"></i></button>
-  </header>
-
   <div id="demo" hidden><span>这是示例，随便点，不会存。</span><button type="button" class="eat" data-do="start">开始我自己的</button></div>
 
   <div id="stage">
+    <header id="hud">
+      <button type="button" id="me" class="box" data-do="go:home"><span id="av" aria-hidden="true"></span><span class="hb"><b><span id="lvn"></span> 级</b><span class="bar"><i id="lvbar"></i></span></span></button>
+      <button type="button" id="gemc" class="box" data-do="go:home"><i data-pic="ic:gem" data-size="22"></i><b id="gems"></b></button>
+      <button type="button" id="jar" data-do="collect"><span id="jarp"></span><b id="jarn"></b></button>
+      <button type="button" id="purse" class="box" data-do="go:shop"><i data-pic="ic:coin" data-size="22"></i><b id="coins"></b></button>
+    </header>
     <section id="yard" aria-label="战场">
       <canvas id="yc" aria-hidden="true"></canvas>
-      <button type="button" id="plaque" data-do="go:cal"></button>
-      <button type="button" id="up" class="eat" data-do="go:goals">‹ 所有目标</button>
+      <div id="fx" aria-hidden="true"></div>
       <button type="button" id="foe"></button>
-      <p id="ysay" hidden></p>
-      <button type="button" id="jar" data-do="collect"><span id="jarp"></span><b id="jarn"></b></button>
-      <button type="button" id="ult" data-do="ult"><i data-pic="ic:ult" data-size="42"></i><b id="ultn" hidden></b><span>大招</span></button>
+      <button type="button" id="ult" class="box" data-do="ult"><i data-pic="ic:ult" data-size="30"></i><b id="ultn" hidden></b></button>
+      <p id="ysay" class="box" hidden></p>
+      <p id="ban" aria-hidden="true" hidden></p>
+      <button type="button" id="up" class="mini" data-do="go:goals"></button>
     </section>
     <main id="sheet"></main>
   </div>
 
   <nav id="dock" aria-label="去哪一页">
-    <button type="button" data-do="go:today" data-ic><i data-pic="ic:sword" data-size="34"></i>今天</button>
-    <button type="button" data-do="go:goals" data-ic><i data-pic="ic:target" data-size="34"></i>目标</button>
-    <button type="button" class="big" data-do="talk"><i data-pic="ic:mic" data-size="30"></i>说一句</button>
-    <button type="button" data-do="go:cal" data-ic><i data-pic="ic:map" data-size="34"></i>日历</button>
-    <button type="button" data-do="go:isle" data-ic><i data-pic="ic:isle" data-size="34"></i>小岛</button>
+    <button type="button" data-do="go:today" data-ic><i data-pic="ic:sword" data-size="30"></i>今天</button>
+    <button type="button" data-do="go:goals" data-ic><i data-pic="ic:flag" data-size="30"></i>目标</button>
+    <button type="button" id="talkb" class="big" data-do="talk"><i data-pic="ic:mic" data-size="30"></i>说一句</button>
+    <button type="button" data-do="go:isle" data-ic><i data-pic="ic:isle" data-size="30"></i>小岛</button>
+    <button type="button" data-do="go:cal" data-ic><i data-pic="ic:note" data-size="30"></i>日历</button>
   </nav>
 </div>
 
 <!-- 说一句 -->
 <dialog id="talk" aria-labelledby="talkh">
   <form id="talkf">
-    <div class="dh"><h2 id="talkh">说一句</h2><button type="button" class="x" aria-label="关掉">×</button></div>
+    <div class="dh"><h2 id="talkh">说一句</h2><button type="button" class="x" aria-label="关掉"></button></div>
     <textarea id="said" rows="3" aria-label="说的话" placeholder="今天跑了三公里，心情不错。明天要交报告，周五约了牙医。"></textarea>
     <p id="hint" class="soft" role="status"></p>
     <div class="two">
-      <button type="button" id="mic" class="plain" aria-pressed="false" hidden><i data-pic="ic:mic" data-size="26"></i><span id="mict">开始说</span></button>
+      <button type="button" id="mic" class="plain" aria-pressed="false" hidden><i data-pic="ic:mic" data-size="22"></i><span id="mict">开始说</span></button>
       <button type="button" id="again" class="plain" hidden>让 Claude 分</button>
       <button id="put" class="big" hidden></button>
     </div>
