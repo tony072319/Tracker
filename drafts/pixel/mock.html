@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:px;src:url(zh.woff2)}@font-face{font-family:px;src:url(en.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+:root{--p:calc(4px/3);--ink:#2b1a33;--gold:#ffcf3f;--goldd:#e29a1c;--red:#ef4b5f;--green:#4fbf6b;--soft:#6d6080;--ground:#dbebfe}
+*{box-sizing:border-box;margin:0}body{width:390px;height:780px;overflow:hidden;position:relative;background:var(--ground);color:var(--ink);font:16px/1.35 'PingFang SC','WenQuanYi Zen Hei',sans-serif}
+img{image-rendering:pixelated;display:block}.pf{font-family:px;font-weight:400;-webkit-font-smoothing:none}
+/* 像素框：四个角各缺一格 */
+.box{--b:var(--ink);--f:#fff;--d:#e3dcec;background:var(--f);box-shadow:0 calc(-1*var(--p)) var(--b),0 var(--p) var(--b),calc(-1*var(--p)) 0 var(--b),var(--p) 0 var(--b),inset 0 calc(-3*var(--p)) var(--d)}
+#scene{position:relative;width:390px;height:229px;overflow:hidden}#scene>*{position:absolute}
+.shade{background:rgba(70,95,150,.32);height:calc(4*var(--p));}
+.hud{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:10px;align-items:center;z-index:5}
+.me{display:flex;align-items:center;gap:8px;padding:5px 10px 8px 6px;--f:#fff}
+.me b{font-weight:700;font-size:15px;line-height:1}.coin b{font-weight:400;font-size:20px;line-height:1}
+.bar{height:calc(6*var(--p));background:#3b2946;box-shadow:0 calc(-1*var(--p)) var(--ink),0 var(--p) var(--ink),calc(-1*var(--p)) 0 var(--ink),var(--p) 0 var(--ink);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--c,var(--green));box-shadow:inset 0 calc(2*var(--p)) rgba(255,255,255,.45),inset 0 calc(-1*var(--p)) rgba(0,0,0,.18)}
+.coin{margin-left:auto;display:flex;align-items:center;gap:6px;padding:6px 10px 9px 8px}
+.lab{font-size:13px;font-weight:700;line-height:1;padding:4px 6px 5px;white-space:nowrap;--d:#fff}.name{font-size:24px;line-height:1;color:#fff;text-shadow:var(--p) 0 var(--ink),calc(-1*var(--p)) 0 var(--ink),0 var(--p) var(--ink),0 calc(-1*var(--p)) var(--ink),var(--p) var(--p) var(--ink),calc(-1*var(--p)) var(--p) var(--ink),var(--p) calc(-1*var(--p)) var(--ink),calc(-1*var(--p)) calc(-1*var(--p)) var(--ink);white-space:nowrap}
+.big{font-size:36px;color:#ffe04a}.fat{-webkit-text-stroke:0}
+main{padding:0 16px}
+.h{display:flex;align-items:baseline;gap:10px;margin:2px 0 11px}.h h1{font-size:24px;font-weight:400;line-height:1}.h span{color:#4c4a78;font-size:14px}.h .r{margin-left:auto;font-size:16px}
+.row{display:flex;align-items:center;gap:11px;height:54px;padding:0 12px 4px 9px;margin-bottom:9px}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-weight:600;font-size:16px;line-height:1.3}.row .t small{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--soft);line-height:1.25}
+.ck{width:27px;height:27px;--f:#fff;--d:#e9e4ef;display:grid;place-items:center}
+.done{--f:#e9f6ea;--d:#cfe8d2;--b:#8fae98}.done .t b{color:#7d8f85;text-decoration:line-through;font-weight:400}.done .ck{--f:var(--green);--d:#3a9b54;--b:#2f7d45}.done .face{filter:grayscale(.75) opacity(.6)}
+.now{--f:#fff6d2;--d:#f3d98a}
+.hab{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}.hab div{display:grid;justify-items:center;align-content:end;gap:3px;height:82px;padding:0 0 9px;font-size:13px;position:relative}.hab .on{--f:#e9f6ea;--d:#cfe8d2}
+.tick{position:absolute;right:5px;top:5px}
+.dock{position:absolute;left:0;right:0;bottom:0;background:#fff;box-shadow:0 calc(-1*var(--p)) var(--ink);z-index:6;padding:8px 10px 8px}
+.say{display:flex;align-items:center;height:44px;padding:0 12px 4px;gap:8px;--f:#f4f1f8;color:var(--soft);font-size:16px}.say .go{margin-left:auto}
+.nav{display:grid;grid-template-columns:1fr 1fr 78px 1fr 1fr;align-items:end}.nav .mid{position:relative;height:56px;margin-top:-26px;padding:7px 0 8px;--f:var(--gold);--d:var(--goldd);color:var(--ink);font-weight:700}.nav .mid img{filter:none!important}.nav div{display:grid;justify-items:center;gap:3px;font-size:13px;color:var(--soft);line-height:1;padding:5px 0 4px}.nav .on{color:var(--ink);font-weight:600}.nav .on img{transform:translateY(-2px)}.nav div:not(.on) img{filter:saturate(.55) opacity(.75)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper,#fff8e6);box-shadow:0 calc(-1*var(--p)) var(--ink),0 calc(-4*var(--p)) #ffe9ae,0 calc(-5*var(--p)) var(--ink);padding:14px 16px 0;z-index:5}
+.tag{padding:4px 7px 6px;font-size:13px;line-height:1;white-space:nowrap;--d:#eee6f4}
+.sum{display:flex;align-items:center;height:38px;padding:0 12px 4px 8px;--f:#e9f6ea;--d:#cfe8d2;--b:#8fae98;font-size:14px;color:#3f6b4c;margin-bottom:14px}.sum img{width:28px;height:28px;margin-right:-4px;filter:grayscale(.55)}.sum span{margin-left:12px;flex:1}.sum .ck{width:22px;height:22px;--f:var(--green);--d:#3a9b54;--b:#2f7d45}.sum .ck svg{width:16px;height:16px}
+.h2 h2{font-size:24px;font-weight:400;line-height:1}.hab div.sm{position:absolute;right:5px;top:5px;width:18px;height:18px;padding:0;display:grid;place-items:center;--f:var(--green);--d:#3a9b54;--b:#2f7d45}.hab div.sm svg{width:14px;height:14px}.hab>div{height:88px!important}
+.log{--f:#fff!important;--d:#e3dcec!important;--b:var(--ink)!important;color:var(--soft)!important;margin-top:13px;height:42px!important}.log img{filter:none!important;width:26.67px!important;height:auto!important;margin:0!important}
+</style><body><script>
+const P=4/3,q=new URLSearchParams(location.search),D=q.get('d')||'a',S=+(q.get('s')||1);
+const im=(n,c='',st='')=>`<img class="${c}" src="i/${n}.png" style="${st}">`;
+let AT;const CK=`<svg width="18.67" height="18.67" viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#fff" d="M1 6h3v1h1v1h1v1h1V8h1V7h1V6h1V5h1V4h1V3h2v3h-1v1h-1v1h-1v1h-1v1H9v1H8v1H5v-1H4v-1H3V9H2V8H1z"/></svg>`;
+// 场景里放一张图：x y 是脚站的地方，单位是一格
+const put=(n,x,y,o={})=>{const[a,b]=AT[n]||[0,0];return(o.sh===0?'':(w=>svg(x-w,y-3,w*2,6,`<path fill="${o.g?'rgba(28,98,44,.42)':'rgba(66,92,158,.34)'}" d="M4 0h${w*2-8}v1h2v1h2v2h-2v1h-2v1H4V5H2V4H0V2h2V1h2z"/>`))(o.sw||13))+`<img src="i/${n}.png" style="left:${(x+a)*P}px;top:${(y+b-(o.up||0))*P}px;${o.st||''}">`};
+const svg=(x,y,w,h,s)=>`<svg style="left:${x*P}px;top:${y*P}px" width="${w*P}" height="${h*P}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${s}</svg>`;
+const T=[['下午三点交报告',2,20],['跑步 3 公里',0,20],['给妈妈打电话',5,10],['买牛奶和鸡蛋',3,10],['看 20 页书',1,20]];
+const MN=['赖皮薯','墨点怪','催催钟','灰团团','飞飞币','没回泡'];
+const row=([t,c,x],d,now)=>`<div class="row box ${d?'done':now?'now':''}">${im(`face_${c}_${d?'hurt':'fight'}`,'face')}<div class="t"><b>${t}</b><small>${d?`打跑了${MN[c]}`:`${MN[c]}挡路，经验 ${x}`}</small></div><div class="ck box">${d?CK:''}</div></div>`;
+const hud=(xp,co)=>`<div class="hud"><div class="me box">${im('icon_m3')}<div><b>1 级</b><div class="bar" style="width:84px;margin-top:6px"><i style="width:${xp}%"></i></div></div></div><div class="coin box">${im('icon_coin','','width:20px;height:20px')}<b class="pf">${co}</b></div></div>`;
+const nav=k=>`<div class="nav">${[['sword','今天'],['flag','目标'],['mic','说一句'],['isle','小岛'],['note','日历']].map(([i,n],j)=>`<div class="${j==2?'mid box':j==k?'on':''}">${im('icon_'+i)}${n}</div>`).join('')}</div>`;
+const say=`<div class="say box">说一句，就记下来<span class="go">${im('icon_mic')}</span></div>`;
+// 一道弧光：格子画的
+const arc=(()=>{let s='';const W=46,H=46;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-6,dy=y-24,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if(a>-1.25&&a<1.1){const k=(a+1.25)/2.35,o=36,i=36-13*Math.sin(Math.PI*Math.min(1,k*1.02));if(r<o&&r>i)s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${r>o-3?'#fff':r>o-6?'#fff3b0':'#ffcf3f'}"/>`}}return s})();
+const spark=(x,y,s,c='#fff')=>svg(x-s,y-s,2*s+1,2*s+1,`<path fill="${c}" d="M${s} 0h1v${2*s+1}h-1zM0 ${s}h${2*s+1}v1H0zM${s-1} ${s-1}h3v3h-3z"/>`);
+const star=(x,y)=>svg(x-9,y-9,19,19,`<path fill="#fff" d="M9 0h1v4h-1zM9 15h1v4h-1zM0 9h4v1H0zM15 9h4v1h-4zM3 3h2v2H3zM14 3h2v2h-2zM3 14h2v2H3zM14 14h2v2h-2zM6 6h7v7H6z"/><path fill="#ffcf3f" d="M7 7h5v5H7z"/>`);
+
+// 做完的收成一行
+const doneRow=L=>`<div class="sum box">${L.map(c=>im(`face_${c}_hurt`)).join('')}<span>今天打跑了 ${L.length} 只</span><div class="ck box">${CK}</div></div>`;
+const HB=[['少刷手机',0,0],['喝水',1,1],['早睡',2,0],['看书',5,1]];
+const hab=`<div class="h h2"><h2 class="pf">每天</h2><span>养着四只伙伴</span></div><div class="hab">${HB.map(([n,i,d])=>`<div class="box ${d?'on':''}">${im(`s_pet_${i}0_ok`)}${n}${d?`<div class="ck sm box">${CK}</div>`:''}</div>`).join('')}</div>`;
+const big=(x,y,n)=>`<div class="name pf big" style="left:${x*P}px;top:${y*P}px">${n}</div>`;
+const arc2=(()=>{let s='';for(let y=0;y<64;y++)for(let x=0;x<60;x++){const dx=x-4,dy=y-36,r=Math.hypot(dx,dy*1.06),a=Math.atan2(dy,dx);if(a>-1.5&&a<.92){const k=(a+1.5)/2.42,o=50,i=50-19*Math.sin(Math.PI*Math.pow(k,1.15));if(r<o&&r>i)s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${r>o-5?'#fff':r>o-9?'#fff6c4':r>o-13?'#ffdf6b':'#ffb52e'}"/>`}}return s})();
+const coinAt=(L,w=16)=>L.map(([x,y])=>`<img src="i/icon_coin.png" style="left:${x*P}px;top:${y*P}px;width:${w}px;height:${w}px">`).join('');
+fetch('at.json').then(r=>r.json()).then(j=>{AT=j;const b=document.body;
+ const king=(hp,hurt)=>put(hurt?'king_00_hurt':'king_00_fight',249,147,{sw:30});
+ const kbar=hp=>`<div class="lab box" style="left:${225*P}px;top:${45*P}px">囤囤鼠</div><div class="bar" style="--c:var(--red);left:${220*P}px;top:${62*P}px;width:${60*P}px"><i style="width:${hp}%"></i></div>`;
+ if(D=='a'){const G=150;
+  const sc=S==1?king()+put('pet_00_ok',38,G+5)+put('hero_idle',82,G+4,{sw:18})+put('mob_00_fight',194,G+9)+put('mob_20_fight',148,G+4)+kbar(93)
+   :king(0,1)+put('pet_00_ok',38,G+5)+put('mob_00_fight',206,G+9)+put('hero_slash',92,G+4,{sw:18})+svg(96,G-62,60,64,arc2)+put('mob_20_hurt',172,G-34,{sh:0,st:'transform:rotate(28deg)'})+star(146,G-24)+kbar(88)+big(158,46,'32')+coinAt([[186,122],[199,108],[176,110]])+`<div class="lab box" style="left:12px;top:70px;--f:#fff6d2;--d:#fff6d2">经验 +20</div>`;
+  b.innerHTML=`<div id="scene"><img src="i/snow.png" style="left:0;top:0">${sc}${hud(S==1?30:50,S==1?16:22)}</div><main><div class="h"><h1 class="pf">今天</h1><span>1 月 1 日 周五</span><span class="r pf">${S==1?'2':'3'}/5</span></div>${(S==1?[T[0],T[1],T[2]]:[T[1],T[2]]).map((t,i)=>row(t,0,i==0)).join('')}${doneRow(S==1?[3,1]:[2,3,1])}${hab}<div class="sum box log">${im('icon_note')}<span>说说今天怎么样</span></div></main><div class="dock">${nav(0)}</div>`}
+ else{b.style.setProperty('--ground','#45b3e6');
+  const isl=`<img src="i/sea.png" style="left:0;top:0"><img src="i/isle.png" style="left:${2*P}px;top:${14*P}px">`,g={g:1},m={g:1,sw:10},tag=(x,y,t)=>`<div class="lab box" style="left:${x*P}px;top:${y*P}px">${t}</div>`;
+  const sc=S==1?put('s_town_h0',148,128,{sh:0})+put('s_pet_00_ok',104,168,m)+put('s_pet_50_ok',196,166,m)+put('s_hero_ok',150,184,{g:1,sw:13})+put('s_mob_20_fight',88,238,m)+put('s_mob_00_fight',150,250,m)+put('s_mob_50_fight',214,236,m)+tag(68,192,'交报告')+tag(136,203,'跑步')+tag(194,190,'打电话')
+   :put('s_town_h0',148,128,{sh:0})+put('s_town_p01',226,138,{sh:0})+put('s_pet_00_ok',104,168,m)+put('s_pet_50_ok',186,176,m)+put('s_hero_cheer',150,190,{g:1,sw:13})+put('s_mob_20_fight',88,238,m)+put('s_mob_50_fight',214,236,m)+put('s_mob_00_hurt',280,214,{sh:0,st:'transform:rotate(70deg)'})+tag(68,192,'交报告')+tag(194,190,'打电话')+tag(192,66,'小球场盖好了')+spark(186,92,4,'#fff')+spark(262,96,4,'#fff')+spark(270,118,3,'#fff6c4')+coinAt([[262,196],[250,208],[270,232]]);
+  b.innerHTML=`<div id="scene" style="height:392px">${isl}${sc}${hud(S==1?30:50,S==1?16:22)}</div><div class="sheet" style="height:394px"><div class="h"><h1 class="pf">今天上岛的怪</h1><span class="r pf">${S==1?'2':'3'}/5</span></div>${(S==1?[T[0],T[1],T[2]]:[T[0],T[2]]).map((t,i)=>row(t,0,0)).join('')}${doneRow(S==1?[3,1]:[0,3,1])}</div><div class="dock">${nav(0)}</div>`}
+ Promise.all([document.fonts.ready,...[...document.images].map(i=>i.decode().then(()=>{if(!i.style.width){i.style.width=i.naturalWidth*P+'px';i.style.height=i.naturalHeight*P+'px'}}))]).then(()=>b.classList.add('ok'))})
+</script>

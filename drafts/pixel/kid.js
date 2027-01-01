@@ -1,0 +1,6 @@
+// 从页面里把拼好的主角导出成大图：几身打扮、几个姿势
+const { chromium } = require('playwright'), fs = require('fs')
+;(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.goto('http://127.0.0.1:8765/app/index.html'); await p.waitForSelector('body.ready'); await p.waitForTimeout(1500)
+  const J = { idle: [{ hold: '木剑', hat: '', back: '' }, 'fight', {}], slash: [{ hold: '木剑', hat: '', back: '' }, 'fight', { armN: 5.25, wpn: 1.95, armF: .6, r: .16, legN: .25, legF: -.3, cape: .25 }], walk: [{ hold: '木剑', hat: '', back: '' }, 'happy', { legN: .5, legF: -.5, armF: .5, r: .06, cape: .18 }], cheer: [{ hold: '木剑', hat: '', back: '' }, 'happy', { armN: 2.5, wpn: -.3, armF: -2.3 }], ok: [{ hold: '木剑', hat: '', back: '' }, 'ok', {}] }
+  for (const [n, [w, m, q]] of Object.entries(J)) { const u = await p.evaluate(async ([w, m, q]) => { const k = kidParts(w); want(...[k.hat && k.hat, k.arm, k.back, 'hero'].filter(Boolean)); for (let i = 0; i < 60 && ![k.hat, k.arm, k.back, 'hero'].filter(Boolean).every(f => img(f)); i++) await wait(100); const e = document.createElement('canvas'); e.width = 1100; e.height = 1000; drawKid(e.getContext('2d'), 550, 900, 200, w, m, { ...IDLE, ...q }); return e.toDataURL() }, [w, m, q]); fs.writeFileSync(`${__dirname}/kid_${n}.png`, Buffer.from(u.split(',')[1], 'base64')) }
+  await b.close() })()
